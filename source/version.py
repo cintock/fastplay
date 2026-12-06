@@ -12,7 +12,7 @@ import typing
 
 from source.utils.runtime import app_files_dir, is_running_from_build
 
-VERSION: typing.Final = '1.4.0'
+VERSION: typing.Final = '1.5.0'
 
 PROGRAM_NAME: typing.Final = 'fastplay'
 
