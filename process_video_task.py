@@ -6,7 +6,7 @@ import sys
 import typing
 
 from source.app_errors import (
-    AppError, ConfigError, ConfigNotFoundError, ConfigNotSpecifiedError,
+    AppError, CommandLineError, ConfigError, ConfigNotFoundError, ConfigNotSpecifiedError,
     InvalidTaskError, ProcessingInterruptedError,
 )
 from source.task.json_task_parser import JsonTaskParser
@@ -14,8 +14,17 @@ from source.task.task_description import TaskDescription
 from source.task_processor import TaskProcessor
 
 
+class ArgumentParser(argparse.ArgumentParser):
+    """
+    argparse при ошибке в аргументах сам завершает процесс с кодом 2
+    (а он у нас означает "файл не найден"). Вместо этого бросаем своё исключение.
+    """
+    def error(self, message: str) -> typing.NoReturn:
+        raise CommandLineError(f'{message}\n{self.format_usage().rstrip()}')
+
+
 def parse_arguments() -> argparse.Namespace:
-    argument_parser = argparse.ArgumentParser(
+    argument_parser = ArgumentParser(
         description='Склейка видео с камер в ускоренный ролик и поиск людей на видео')
     argument_parser.add_argument('json_config_filename', nargs='?',
                                  help='файл с настройками задач (JSON в кодировке UTF-8)')

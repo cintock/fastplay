@@ -39,3 +39,8 @@ class ProcessingInterruptedError(AppError):
 class InvalidTaskError(AppError):
     """Одна или несколько задач не прошли проверку, обработка не запускалась."""
     EXIT_CODE = 5
+
+
+class CommandLineError(AppError):
+    """Неверные аргументы командной строки (неизвестный ключ и т.п.)."""
+    EXIT_CODE = 6
