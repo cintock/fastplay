@@ -1,2 +1,5 @@
-venv\Scripts\pyinstaller --name process_video_task --add-binary "ffmpeg\ffmpeg.exe;ffmpeg" --add-data "ffmpeg\LICENSE.txt;ffmpeg" main.py
+@echo off
+rem Сборка exe и архива для установки. Вся логика в build.py, здесь запуск двойным щелчком.
+cd /d "%~dp0"
+venv\Scripts\python build.py
 pause

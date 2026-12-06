@@ -33,14 +33,19 @@ def parse_arguments() -> argparse.Namespace:
                                  help='файл с настройками задач (JSON в кодировке UTF-8)')
     argument_parser.add_argument('--only_info', '-i', action='store_true',
                                  help='только показать задачи и найденные файлы, без обработки')
+    # не action='version': тот сам завершает процесс, а выход из программы у нас один (main.py)
+    argument_parser.add_argument('--version', '-V', action='store_true',
+                                 help='показать версию программы и завершить работу')
     args = argument_parser.parse_args()
-    if not args.json_config_filename:
-        # prog — имя, под которым запущена программа (main.py или exe), его и показываем в примере
-        program_name = argument_parser.prog
-        raise ConfigNotSpecifiedError(
-            'не указан файл с настройками.\n'
-            f'Пример запуска: {program_name} tasks.json\n'
-            f'Только проверить настройки без обработки: {program_name} tasks.json -i')
+    # для --version файл с настройками не нужен
+    if not args.version:
+        if not args.json_config_filename:
+            # prog — имя, под которым запущена программа (main.py или exe), его и показываем в примере
+            program_name = argument_parser.prog
+            raise ConfigNotSpecifiedError(
+                'не указан файл с настройками.\n'
+                f'Пример запуска: {program_name} tasks.json\n'
+                f'Только проверить настройки без обработки: {program_name} tasks.json -i')
     return args
 
 

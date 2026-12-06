@@ -5,6 +5,7 @@
 
 Универсальная утилита: о задачах и кодах завершения не знает, об ошибках сообщает FfmpegError.
 """
+import pathlib
 import subprocess
 import tempfile
 import typing
@@ -30,7 +31,7 @@ class FfmpegVideoWriter:
 
     def __init__(
             self,
-            ffmpeg_path: str,
+            ffmpeg_path: pathlib.Path,
             filename: str,
             fps: float,
             frame_size: typing.Tuple[int, int],

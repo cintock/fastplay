@@ -7,13 +7,13 @@
 с прежней записью через OpenCV (OpenH264) файлы примерно в 9 раз меньше при почти
 неотличимом на глаз качестве. ffmpeg идёт в комплекте с программой: ffmpeg/ffmpeg.exe.
 """
-import os.path
+import pathlib
 import subprocess
-import sys
 import typing
 
 from source.app_errors import EncoderError
 from source.utils.ffmpeg_video_writer import FfmpegError, FfmpegVideoWriter
+from source.utils.runtime import app_files_dir
 
 # параметры кодирования, согласованы с пользователем, в конфиг не выносятся
 _X264_OUTPUT_ARGS: typing.Final = (
@@ -25,20 +25,18 @@ _X264_OUTPUT_ARGS: typing.Final = (
 )
 
 
-def ffmpeg_path() -> str:
+def ffmpeg_path() -> pathlib.Path:
     """
     Путь к ffmpeg.exe. При запуске из исходников он лежит в ffmpeg/ в корне проекта,
-    в собранной программе — в ffmpeg/ среди её файлов (PyInstaller кладёт их в sys._MEIPASS).
+    в собранной программе — в ffmpeg/ среди её файлов.
     """
-    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    base_dir = getattr(sys, '_MEIPASS', project_dir)
-    return os.path.join(base_dir, 'ffmpeg', 'ffmpeg.exe')
+    return app_files_dir() / 'ffmpeg' / 'ffmpeg.exe'
 
 
 def check_encoder():
     """Проверяет до начала обработки, что ffmpeg на месте и запускается."""
     path = ffmpeg_path()
-    if not os.path.isfile(path):
+    if not path.is_file():
         raise EncoderError(f'не найден ffmpeg, которым кодируются выходные видео: {path}')
     try:
         subprocess.run([path, '-hide_banner', '-version'], stdin=subprocess.DEVNULL,

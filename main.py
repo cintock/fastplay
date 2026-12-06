@@ -4,18 +4,29 @@
 Точка входа программы: склейка видео с камер в ускоренный ролик и поиск людей на видео.
 
 Запуск: python main.py <конфиг.json> [-i]
+Версия: python main.py --version
 """
+import argparse
 import sys
 
 from source.app_errors import AppError
 from source.application import check_tasks, parse_arguments, process_tasks, read_config
 from source.task.json_task_parser import JsonTaskParser
+from source.version import version_text
 from source.video_encoder import check_encoder
 
 
 def run():
     """Выполняет работу программы. Об ошибках сообщает исключениями-наследниками AppError."""
+    # версию печатаем при каждом запуске: по выводу планировщика видно, какая сборка работала
+    print(version_text())
     args = parse_arguments()
+    if not args.version:
+        run_tasks(args)
+
+
+def run_tasks(args: argparse.Namespace):
+    """Читает задачи из файла с настройками, проверяет их и обрабатывает (с -i только показывает)."""
     print(f'Получен файл с настройками: {args.json_config_filename}')
     tasks = JsonTaskParser().tasks_from_json(read_config(args.json_config_filename))
     for task in tasks:
