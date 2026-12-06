@@ -10,6 +10,7 @@ import sys
 from source.app_errors import AppError
 from source.application import check_tasks, parse_arguments, process_tasks, read_config
 from source.task.json_task_parser import JsonTaskParser
+from source.video_encoder import check_encoder
 
 
 def run():
@@ -20,6 +21,8 @@ def run():
     for task in tasks:
         print(task)
     check_tasks(tasks)
+    # проверяем заранее, чтобы не узнать об отсутствии ffmpeg после часов распознавания
+    check_encoder()
     if not args.only_info:
         process_tasks(tasks)
 

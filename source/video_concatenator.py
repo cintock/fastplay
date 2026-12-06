@@ -6,6 +6,7 @@ from typing import Tuple
 import cv2
 
 from source.i_frame_post_processor import IFramePostProcessor
+from source.utils.ffmpeg_video_writer import FfmpegVideoWriter
 from source.utils.frozen import Frozen
 
 
@@ -16,12 +17,12 @@ class VideoConcatenator(Frozen):
     _KEY_ESC = 27
     _KEY_SPACE = 32
 
-    def __init__(self, output_video: cv2.VideoWriter, out_frame_width: int, out_frame_height):
+    def __init__(self, output_video: FfmpegVideoWriter, out_frame_width: int, out_frame_height):
         super().__init__()
-        assert isinstance(output_video, cv2.VideoWriter)
+        assert isinstance(output_video, FfmpegVideoWriter)
         assert isinstance(out_frame_width, int)
         assert isinstance(out_frame_height, int)
-        assert output_video.isOpened()
+        assert output_video.is_opened()
         self._out_video_resolution: Tuple[int, int] = (out_frame_width, out_frame_height)
         self._output_video = output_video
         self._frame_times: float = 0.0

@@ -44,3 +44,8 @@ class InvalidTaskError(AppError):
 class CommandLineError(AppError):
     """Неверные аргументы командной строки (неизвестный ключ и т.п.)."""
     EXIT_CODE = 6
+
+
+class EncoderError(AppError):
+    """ffmpeg, которым кодируются выходные видео, не найден, не запускается или упал при записи."""
+    EXIT_CODE = 7

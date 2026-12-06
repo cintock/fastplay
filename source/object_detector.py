@@ -5,6 +5,9 @@ import typing
 import cv2
 import numpy
 
+from source.utils.ffmpeg_video_writer import FfmpegVideoWriter
+from source.video_encoder import create_video_writer
+
 
 class ObjectDetector:
     # разрешение кадра, на котором определяются объекты
@@ -39,7 +42,7 @@ class ObjectDetector:
         self._output_filename: typing.Optional[str] = None
 
         # объект, записывающий в выходной видеофайл
-        self._out_video: typing.Optional[cv2.VideoWriter] = None
+        self._out_video: typing.Optional[FfmpegVideoWriter] = None
 
         # коэффициент, определяющий, во сколько раз распознаваемый кадр меньше исходного
         self._detection_resize_coef: typing.Optional[float] = None
@@ -69,9 +72,8 @@ class ObjectDetector:
 
         self._full_frame_width = frame_width
         self._full_frame_height = frame_height
-        fourcc = cv2.VideoWriter_fourcc(*'avc1')
-        self._out_video = cv2.VideoWriter(
-            self._output_filename, fourcc, 2.0, (self._full_frame_width, self._full_frame_height))
+        self._out_video = create_video_writer(
+            self._output_filename, 2.0, (self._full_frame_width, self._full_frame_height))
 
         self._detection_resize_coef = float(self._full_frame_width) / float(self._PROCESSED_FRAME_RESOLUTION_WIDTH)
 

@@ -2,9 +2,12 @@
 # -*- coding: utf-8 -*-
 import cv2
 
+from source.app_errors import EncoderError
 from source.person_detector_frame_postprocessor import PersonDetectorFramePostprocessor
 from source.task.task_description import TaskDescription
+from source.utils.ffmpeg_video_writer import FfmpegError
 from source.video_concatenator import VideoConcatenator
+from source.video_encoder import create_video_writer
 
 
 class TaskProcessor:
@@ -13,11 +16,16 @@ class TaskProcessor:
 
     def process_task(self, task_description: TaskDescription):
         assert isinstance(task_description, TaskDescription)
-        fourcc = cv2.VideoWriter_fourcc(*'H264')
+        try:
+            self._process_task(task_description)
+        except FfmpegError as error:
+            # ошибка записи могла случиться и в склейке, и в файле с найденными людьми
+            raise EncoderError(str(error)) from error
+
+    def _process_task(self, task_description: TaskDescription):
         output_video_resolution = (task_description.output_video_width, task_description.output_video_height)
-        output_video = cv2.VideoWriter(
+        output_video = create_video_writer(
             task_description.get_actual_output_concatenation_filename(),
-            fourcc,
             30.0,
             output_video_resolution
         )
