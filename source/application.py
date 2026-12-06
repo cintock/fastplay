@@ -33,6 +33,9 @@ def parse_arguments() -> argparse.Namespace:
                                  help='файл с настройками задач (JSON в кодировке UTF-8)')
     argument_parser.add_argument('--only_info', '-i', action='store_true',
                                  help='только показать задачи и найденные файлы, без обработки')
+    argument_parser.add_argument('--show_windows', '-w', action='store_true',
+                                 help='показывать окна с обрабатываемыми кадрами и найденными людьми '
+                                      '(Esc в окне прерывает обработку, пробел - переход к следующему файлу)')
     # не action='version': тот сам завершает процесс, а выход из программы у нас один (main.py)
     argument_parser.add_argument('--version', '-V', action='store_true',
                                  help='показать версию программы и завершить работу')
@@ -69,9 +72,9 @@ def check_tasks(tasks: typing.List[TaskDescription]):
             f'некорректных задач: {len(incorrect_tasks)} из {len(tasks)}, обработка не запускалась')
 
 
-def process_tasks(tasks: typing.List[TaskDescription]):
+def process_tasks(tasks: typing.List[TaskDescription], show_windows: bool):
     is_interrupted = False
-    task_processor = TaskProcessor()
+    task_processor = TaskProcessor(show_windows)
     for task in tasks:
         task_processor.process_task(task)
         if task_processor.is_exit_requested():

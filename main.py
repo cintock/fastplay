@@ -35,7 +35,7 @@ def run_tasks(args: argparse.Namespace):
     # проверяем заранее, чтобы не узнать об отсутствии ffmpeg после часов распознавания
     check_encoder()
     if not args.only_info:
-        process_tasks(tasks)
+        process_tasks(tasks, args.show_windows)
 
 
 def main() -> int:

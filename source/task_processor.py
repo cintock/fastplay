@@ -14,8 +14,14 @@ from source.video_encoder import create_video_writer
 
 
 class TaskProcessor:
-    def __init__(self):
+    def __init__(self, show_windows: bool):
+        """
+        :param show_windows: показывать окна с обрабатываемыми кадрами. Без окон обработку
+            нельзя прервать клавишей Esc, зато она не тратит время на вывод картинки.
+        """
+        assert isinstance(show_windows, bool)
         self._is_exit_requested: bool = False
+        self._show_windows = show_windows
 
     def process_task(self, task_description: TaskDescription):
         assert isinstance(task_description, TaskDescription)
@@ -36,10 +42,11 @@ class TaskProcessor:
             concatenator = VideoConcatenator(
                 output_video,
                 task_description.output_video_width,
-                task_description.output_video_height
+                task_description.output_video_height,
+                self._show_windows,
             )
             object_detection_filename = task_description.get_actual_output_object_detection_filename()
-            with PersonDetectorFramePostprocessor(object_detection_filename) as person_detector:
+            with PersonDetectorFramePostprocessor(object_detection_filename, self._show_windows) as person_detector:
                 if person_detector.is_enabled():
                     concatenator.add_post_processor(person_detector)
                 for file in task_description.input_files:
@@ -49,7 +56,8 @@ class TaskProcessor:
                         break
         finally:
             output_video.release()
-            cv2.destroyAllWindows()
+            if self._show_windows:
+                cv2.destroyAllWindows()
 
     @staticmethod
     def _append_file(

@@ -15,14 +15,23 @@ class VideoConcatenator(Frozen):
     _KEY_ESC = 27
     _KEY_SPACE = 32
 
-    def __init__(self, output_video: FfmpegVideoWriter, out_frame_width: int, out_frame_height):
+    def __init__(
+            self,
+            output_video: FfmpegVideoWriter,
+            out_frame_width: int,
+            out_frame_height,
+            show_windows: bool,
+    ):
         super().__init__()
+        assert isinstance(show_windows, bool)
         assert isinstance(output_video, FfmpegVideoWriter)
         assert isinstance(out_frame_width, int)
         assert isinstance(out_frame_height, int)
         assert output_video.is_opened()
         self._out_video_resolution: Tuple[int, int] = (out_frame_width, out_frame_height)
         self._output_video = output_video
+        # показывать кадры в окне и слушать клавиши Esc и пробел
+        self._show_windows = show_windows
         self._frame_times: float = 0.0
         self._frame_count: int = 0
 
@@ -52,14 +61,17 @@ class VideoConcatenator(Frozen):
         while frame is not None and key not in [self._KEY_ESC, self._KEY_SPACE]:
             assert frame.shape[1::-1] == self._out_video_resolution, (
                 f'размер кадра {frame.shape[1::-1]} не совпадает с выходным {self._out_video_resolution}')
-            cv2.imshow('frame', frame)
+            if self._show_windows:
+                cv2.imshow('frame', frame)
 
             self._output_video.write(frame)
 
             for post_processor in self._post_processors:
                 post_processor.process_frame(frame)
 
-            key = cv2.waitKey(1)
+            if self._show_windows:
+                # без окна клавиши не приходят, а waitKey только тратит время
+                key = cv2.waitKey(1)
             end_t = time.time()
             frame_time = end_t - start_t
             self._frame_times += frame_time

@@ -24,7 +24,11 @@ class ObjectDetector:
     _NUMPY_ARR_WIDTH_INDEX = 1
     _NUMPY_ARR_HEIGHT_INDEX = 0
 
-    def __init__(self):
+    def __init__(self, show_windows: bool):
+        """:param show_windows: показывать окна с кадрами, на которых найдены люди"""
+        assert isinstance(show_windows, bool)
+        self._show_windows = show_windows
+
         # ширина и высота только изображения (на полном выходном кадре)
         self._output_only_image_width: typing.Optional[int] = None
         self._output_only_image_height: typing.Optional[int] = None
@@ -202,8 +206,9 @@ class ObjectDetector:
                 color=(0, 0, 0)
             )
 
-            cv2.imshow('detection', output_frame)
-            cv2.imshow('processed_frame', processed_frame)
+            if self._show_windows:
+                cv2.imshow('detection', output_frame)
+                cv2.imshow('processed_frame', processed_frame)
             self._out_video.write(output_frame)
 
     def end_detection(self):
