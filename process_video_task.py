@@ -8,18 +8,31 @@ from source.task_processor import TaskProcessor
 
 
 if __name__ == '__main__':
-    argument_parser = argparse.ArgumentParser()
-    argument_parser.add_argument('json_config_filename')
-    argument_parser.add_argument('--only_info', '-i', action='store_true')
+    argument_parser = argparse.ArgumentParser(
+        description='Склейка видео с камер в ускоренный ролик и поиск людей на видео')
+    argument_parser.add_argument('json_config_filename', nargs='?',
+                                 help='файл с настройками задач (JSON в кодировке UTF-8)')
+    argument_parser.add_argument('--only_info', '-i', action='store_true',
+                                 help='только показать задачи и найденные файлы, без обработки')
     args = argument_parser.parse_args()
     json_config_filename = args.json_config_filename
     only_info = args.only_info
+    if not json_config_filename:
+        print('Ошибка: не указан файл с настройками.')
+        print('Пример запуска: process_video_task.py tasks.json')
+        print('Только проверить настройки без обработки: process_video_task.py tasks.json -i')
+        exit(1)
     print(f'Получен файл с настройками: {json_config_filename}')
     exit_code = 0
     try:
         if os.path.isfile(json_config_filename):
-            with open(json_config_filename, 'r') as file:
-                file_content = file.read()
+            # utf-8-sig: читает и обычный UTF-8, и UTF-8 с BOM (так сохраняет Блокнот)
+            try:
+                with open(json_config_filename, 'r', encoding='utf-8-sig') as file:
+                    file_content = file.read()
+            except UnicodeDecodeError:
+                raise JsonTaskParserException(
+                    f'файл с настройками "{json_config_filename}" должен быть в кодировке UTF-8')
 
             parser = JsonTaskParser()
             tasks = parser.tasks_from_json(file_content)

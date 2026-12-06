@@ -10,10 +10,10 @@
                 "video_length_minutes": 0,
                 "strftime_pattern": "%Y%m%d%H",
                 "suffix_pattern": "*.h264",
-                "dir": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\cam\\vet2"
+                "dir": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\cam\\vet2"
             },
-            "output_concatenation_filename": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\result\\cam2.mkv",
-            "output_object_detection_filename": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\result\\cam2_person.mkv",
+            "output_concatenation_filename": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\result\\cam2.mkv",
+            "output_object_detection_filename": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\result\\cam2_person.mkv",
             "output_video_width": 1920,
             "output_video_height": 1080
         },
@@ -27,10 +27,10 @@
                 "video_length_minutes": 0,
                 "strftime_pattern": "%Y%m%d%H",
                 "suffix_pattern": "*.h264",
-                "dir": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\cam\\vet3"
+                "dir": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\cam\\vet3"
             },
-            "output_concatenation_filename": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\result\\cam3.mkv",
-            "output_object_detection_filename": "D:\\Data\\Àíàëèç Êàìåð\\Raw_example\\result\\cam3_person.mkv",
+            "output_concatenation_filename": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\result\\cam3.mkv",
+            "output_object_detection_filename": "D:\\Data\\ÐÐ½Ð°Ð»Ð¸Ð· ÐšÐ°Ð¼ÐµÑ€\\Raw_example\\result\\cam3_person.mkv",
             "output_video_width": 1920,
             "output_video_height": 1080
         }
