@@ -1,0 +1,6 @@
+# Зависимости исследовательских скриптов (сверх requirements.txt программы).
+# Ставятся в тот же venv: venv\Scripts\python -m pip install -r research\requirements.txt
+onnxruntime==1.32.0
+flatbuffers==25.12.19
+protobuf==7.36.2
+pillow==13.0.0
