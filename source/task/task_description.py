@@ -18,7 +18,8 @@ class TaskDescription(Frozen):
         self._prefix_strftime_format: str = '%Y%m%d%H%M'
         self._output_video_width: int = 960
         self._output_video_height: int = 540
-        self._skipped_frames_count: int = 110
+        # в склейку берётся каждый N-й ключевой кадр входного видео (обязательный параметр конфига)
+        self._key_frame_step: Optional[int] = None
         self.freeze()
 
     @property
@@ -68,13 +69,14 @@ class TaskDescription(Frozen):
         self._output_video_height = value
 
     @property
-    def skipped_frames_count(self):
-        return self._skipped_frames_count
+    def key_frame_step(self) -> Optional[int]:
+        return self._key_frame_step
 
-    @skipped_frames_count.setter
-    def skipped_frames_count(self, value: int):
+    @key_frame_step.setter
+    def key_frame_step(self, value: int):
         assert isinstance(value, int)
-        self._skipped_frames_count = value
+        assert value >= 1
+        self._key_frame_step = value
 
     @property
     def output_object_detection_filename(self) -> Optional[str]:
@@ -103,6 +105,7 @@ class TaskDescription(Frozen):
     def check(self) -> bool:
         result = self._output_concatenation_filename is not None
         result = result and pathlib.Path(self._output_concatenation_filename).parent.exists()
+        result = result and self._key_frame_step is not None
         return result
 
     def _get_actual_filename(self, simple_filename: str) -> Path:
@@ -132,5 +135,5 @@ class TaskDescription(Frozen):
             f'    Формат префикса strftime для выходного файла: {self._prefix_strftime_format}\n' \
             f'    Ширина выходного видео: {self._output_video_width}\n' \
             f'    Высота выходного видео: {self._output_video_height}\n' \
-            f'    Пропускать каждый {self._skipped_frames_count} кадр\n' \
+            f'    Брать каждый {self._key_frame_step}-й ключевой кадр\n' \
             f'--- конец ---'

@@ -53,7 +53,11 @@ class JsonTaskParser:
 
         task.output_video_width = task_json.optional('output_video_width', int, task.output_video_width)
         task.output_video_height = task_json.optional('output_video_height', int, task.output_video_height)
-        task.skipped_frames_count = task_json.optional('skipped_frames_count', int, task.skipped_frames_count)
+        key_frame_step = task_json.required('key_frame_step', int)
+        if key_frame_step < 1:
+            raise JsonTaskParserException(
+                f'параметр key_frame_step должен быть не меньше 1, получено {key_frame_step}')
+        task.key_frame_step = key_frame_step
 
         return task
 

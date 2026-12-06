@@ -14,7 +14,8 @@
             },
             "output_concatenation_filename": "T:\\CamRecordAnalysis\\short_cam2.mkv",
             "output_video_width": 1920,
-            "output_video_height": 1080
+            "output_video_height": 1080,
+            "key_frame_step": 2
         },
         {
             "type": "process_video_task",
@@ -30,7 +31,8 @@
             },
             "output_concatenation_filename": "T:\\CamRecordAnalysis\\short_cam3.mkv",
             "output_video_width": 1920,
-            "output_video_height": 1080               
+            "output_video_height": 1080,
+            "key_frame_step": 2
         }            
     ]
 }

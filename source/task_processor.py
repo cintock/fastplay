@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import typing
+
 import cv2
 
 from source.app_errors import EncoderError
@@ -7,6 +9,7 @@ from source.person_detector_frame_postprocessor import PersonDetectorFramePostpr
 from source.task.task_description import TaskDescription
 from source.utils.ffmpeg_video_writer import FfmpegError
 from source.video_concatenator import VideoConcatenator
+from source.video_decoder import create_key_frame_reader
 from source.video_encoder import create_video_writer
 
 
@@ -39,22 +42,36 @@ class TaskProcessor:
             with PersonDetectorFramePostprocessor(object_detection_filename) as person_detector:
                 if person_detector.is_enabled():
                     concatenator.add_post_processor(person_detector)
-                concatenator.skipped_frames_count = task_description.skipped_frames_count
                 for file in task_description.input_files:
-                    input_video = cv2.VideoCapture(file)
-                    try:
-                        print('process: {0}'.format(file))
-                        concatenator.append_video(input_video)
-                        print('avg frame time: ', concatenator.get_avg_frame_time())
-                        concatenator.reset_avg_frame_time()
-                        if concatenator.is_exit_requested():
-                            self._is_exit_requested = True
-                            break
-                    finally:
-                        input_video.release()
+                    self._append_file(concatenator, file, task_description.key_frame_step, output_video_resolution)
+                    if concatenator.is_exit_requested():
+                        self._is_exit_requested = True
+                        break
         finally:
             output_video.release()
             cv2.destroyAllWindows()
+
+    @staticmethod
+    def _append_file(
+            concatenator: VideoConcatenator,
+            file: str,
+            key_frame_step: int,
+            frame_size: typing.Tuple[int, int],
+    ):
+        """Добавляет в склейку кадры одного входного файла."""
+        print('process: {0}'.format(file))
+        input_video = create_key_frame_reader(file, key_frame_step, frame_size)
+        try:
+            concatenator.append_video(input_video)
+            print('avg frame time: ', concatenator.get_avg_frame_time())
+            concatenator.reset_avg_frame_time()
+        finally:
+            try:
+                input_video.release()
+            except FfmpegError as error:
+                # испорченный входной файл не должен останавливать обработку остальных:
+                # всё, что из него удалось прочитать, уже в склейке
+                print(f'Предупреждение: {error}')
 
     def is_exit_requested(self) -> bool:
         return self._is_exit_requested
