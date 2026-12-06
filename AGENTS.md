@@ -24,8 +24,8 @@
 ## Запуск и проверка
 
 ```
-venv\Scripts\python process_video_task.py <конфиг.json>       # обработка
-venv\Scripts\python process_video_task.py <конфиг.json> -i    # только показать задачи и найденные файлы
+venv\Scripts\python main.py <конфиг.json>       # обработка
+venv\Scripts\python main.py <конфиг.json> -i    # только показать задачи и найденные файлы
 ```
 
 - `raw_example.json` — конфиг для локальной отладки на примерах видео из `D:\Data\Анализ Камер\Raw_example`.
@@ -60,7 +60,10 @@ venv\Scripts\python process_video_task.py <конфиг.json> -i    # тольк
 
 ## Структура кода
 
-- **Одна точка выхода из программы:** `sys.exit(main())` в `process_video_task.py`.
+- **Точка входа — `main.py`.** В нём `run()` описывает работу программы по шагам из `source/application.py`,
+  а `main()` вызывает `run()` и переводит ошибки в код завершения.
+  Exe собирается под прежним именем `process_video_task.exe` (`--name` в `build.bat`), чтобы не менять задания планировщика.
+- **Одна точка выхода из программы:** `sys.exit(main())` в `main.py`.
   Нигде больше нет `exit()`, `sys.exit()` и `quit()`; встроенную `exit()` не используем совсем.
 - **В `main()` один `return`.** Ошибки ловятся в одном месте (`except AppError`), код берётся из исключения.
   Логика вынесена во вспомогательные функции, которые сообщают об ошибках исключениями.
