@@ -2,12 +2,19 @@
 # -*- coding: utf-8 -*-
 import argparse
 import os.path
+import sys
+import typing
 
-from source.task.json_task_parser import JsonTaskParser, JsonTaskParserException
+from source.app_errors import (
+    AppError, ConfigError, ConfigNotFoundError, ConfigNotSpecifiedError,
+    InvalidTaskError, ProcessingInterruptedError,
+)
+from source.task.json_task_parser import JsonTaskParser
+from source.task.task_description import TaskDescription
 from source.task_processor import TaskProcessor
 
 
-if __name__ == '__main__':
+def parse_arguments() -> argparse.Namespace:
     argument_parser = argparse.ArgumentParser(
         description='Склейка видео с камер в ускоренный ролик и поиск людей на видео')
     argument_parser.add_argument('json_config_filename', nargs='?',
@@ -15,54 +22,62 @@ if __name__ == '__main__':
     argument_parser.add_argument('--only_info', '-i', action='store_true',
                                  help='только показать задачи и найденные файлы, без обработки')
     args = argument_parser.parse_args()
-    json_config_filename = args.json_config_filename
-    only_info = args.only_info
-    if not json_config_filename:
-        print('Ошибка: не указан файл с настройками.')
-        print('Пример запуска: process_video_task.py tasks.json')
-        print('Только проверить настройки без обработки: process_video_task.py tasks.json -i')
-        exit(1)
-    print(f'Получен файл с настройками: {json_config_filename}')
+    if not args.json_config_filename:
+        raise ConfigNotSpecifiedError(
+            'не указан файл с настройками.\n'
+            'Пример запуска: process_video_task.py tasks.json\n'
+            'Только проверить настройки без обработки: process_video_task.py tasks.json -i')
+    return args
+
+
+def read_config(json_config_filename: str) -> str:
+    if not os.path.isfile(json_config_filename):
+        raise ConfigNotFoundError(f'файл с настройками не найден: {json_config_filename}')
+    # utf-8-sig: читает и обычный UTF-8, и UTF-8 с BOM (так сохраняет Блокнот)
+    try:
+        with open(json_config_filename, 'r', encoding='utf-8-sig') as file:
+            return file.read()
+    except UnicodeDecodeError:
+        raise ConfigError(f'файл с настройками "{json_config_filename}" должен быть в кодировке UTF-8')
+
+
+def check_tasks(tasks: typing.List[TaskDescription]):
+    incorrect_tasks = [task for task in tasks if not task.check()]
+    for task in incorrect_tasks:
+        print('Не могу обработать задачу. Задача не корректная: {0}'.format(task))
+    if incorrect_tasks:
+        raise InvalidTaskError(
+            f'некорректных задач: {len(incorrect_tasks)} из {len(tasks)}, обработка не запускалась')
+
+
+def process_tasks(tasks: typing.List[TaskDescription]):
+    is_interrupted = False
+    task_processor = TaskProcessor()
+    for task in tasks:
+        task_processor.process_task(task)
+        if task_processor.is_exit_requested():
+            raise ProcessingInterruptedError('обработка прервана пользователем')
+
+
+def main() -> int:
     exit_code = 0
     try:
-        if os.path.isfile(json_config_filename):
-            # utf-8-sig: читает и обычный UTF-8, и UTF-8 с BOM (так сохраняет Блокнот)
-            try:
-                with open(json_config_filename, 'r', encoding='utf-8-sig') as file:
-                    file_content = file.read()
-            except UnicodeDecodeError:
-                raise JsonTaskParserException(
-                    f'файл с настройками "{json_config_filename}" должен быть в кодировке UTF-8')
+        args = parse_arguments()
+        print(f'Получен файл с настройками: {args.json_config_filename}')
+        tasks = JsonTaskParser().tasks_from_json(read_config(args.json_config_filename))
+        for task in tasks:
+            print(task)
+        check_tasks(tasks)
+        if not args.only_info:
+            process_tasks(tasks)
+    except AppError as error:
+        print(f'Ошибка: {error}')
+        exit_code = error.exit_code
+    return exit_code
 
-            parser = JsonTaskParser()
-            tasks = parser.tasks_from_json(file_content)
-            for task in tasks:
-                print(task)
 
-            all_task_correct = True
-            for task in tasks:
-                if not task.check():
-                    all_task_correct = False
-                    print('Не могу обработать задачу. Задача не корректная: {0}'.format(task))
-
-            if not only_info:
-                is_interrupted = False
-                if all_task_correct:
-                    task_processor = TaskProcessor()
-                    for task in tasks:
-                        task_processor.process_task(task)
-                        if task_processor.is_exit_requested():
-                            exit_code = 4
-                            break
-
-        else:
-            print(f'Файл с настройками не найден: {json_config_filename}')
-            exit_code = 2
-    except JsonTaskParserException as error:
-        print(f'Обнаружена ошибка: {error}')
-        exit_code = 3
-
-    exit(exit_code)
+if __name__ == '__main__':
+    sys.exit(main())
 
     # searcher = VideoFilesSearcher()
     # searcher.strftime_pattern = '%Y%m%d%H'

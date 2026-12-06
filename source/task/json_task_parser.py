@@ -5,16 +5,13 @@ import json
 import os.path
 import typing
 
+from source.app_errors import ConfigError
 from source.task.task_description import TaskDescription
 from source.video_files_searcher import VideoFilesSearcher
 
 
-class JsonTaskParserException(Exception):
-    def __init__(self, mes: str):
-        self._mes = mes
-
-    def __str__(self):
-        return self._mes
+class JsonTaskParserException(ConfigError):
+    """Ошибка разбора файла с настройками (код завершения как у ConfigError)."""
 
 
 class JsonTaskParser:
