@@ -1,2 +1,5 @@
-venv\Scripts\pyinstaller --add-binary "openh264-1.8.0-win64.dll;." process_video_task.py
+@echo off
+rem Сборка exe и архива для установки. Вся логика в build.py, здесь запуск двойным щелчком.
+cd /d "%~dp0"
+venv\Scripts\python build.py
 pause
