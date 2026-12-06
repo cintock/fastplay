@@ -1,0 +1,38 @@
+{
+    "tasks": [
+        {
+            "type": "process_video_task",
+            "video_searcher": {
+                "reference_date": "2026-12-06 14:00",
+                "reference_date_delta_hours": 4,
+                "reference_date_delta_minutes": 0,
+                "video_length_hours": 4,
+                "video_length_minutes": 0,
+                "strftime_pattern": "%Y%m%d%H",
+                "suffix_pattern": "*.h264",
+                "dir": "D:\\Data\\Анализ Камер\\Raw_example_mini\\cam\\vet2"
+            },
+            "output_concatenation_filename": "D:\\Data\\Анализ Камер\\Raw_example_mini\\result\\cam2.mkv",
+            "output_object_detection_filename": "D:\\Data\\Анализ Камер\\Raw_example_mini\\result\\cam2_person.mkv",
+            "output_video_width": 1920,
+            "output_video_height": 1080
+        },
+        {
+            "type": "process_video_task",
+            "video_searcher": {
+                "reference_date": "2026-12-06 14:00",
+                "reference_date_delta_hours": 4,
+                "reference_date_delta_minutes": 0,
+                "video_length_hours": 4,
+                "video_length_minutes": 0,
+                "strftime_pattern": "%Y%m%d%H",
+                "suffix_pattern": "*.h264",
+                "dir": "D:\\Data\\Анализ Камер\\Raw_example_mini\\cam\\vet3"
+            },
+            "output_concatenation_filename": "D:\\Data\\Анализ Камер\\Raw_example_mini\\result\\cam3.mkv",
+            "output_object_detection_filename": "D:\\Data\\Анализ Камер\\Raw_example_mini\\result\\cam3_person.mkv",
+            "output_video_width": 1920,
+            "output_video_height": 1080
+        }
+    ]
+}
