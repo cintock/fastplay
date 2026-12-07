@@ -4,13 +4,13 @@
 Имена выходных файлов задачи: склейки (ускоренное воспроизведение) и файла с найденными объектами.
 
 Вид имён:
-    fp-2026-11-15-cam2-fast.mkv         склейка
-    fp-2026-11-15-cam2-detection.mkv    найденные объекты
-где дата — начало записи, cam2 — имя камеры из конфига.
+    fp-2026-11-15-r01-cam2-fast.mkv         склейка
+    fp-2026-11-15-r01-cam2-detection.mkv    найденные объекты
+где дата — начало записи, r01 — номер версии, cam2 — имя камеры из конфига.
 
-Если хотя бы одно имя группы уже занято, ко всем дописывается номер версии,
-начиная со второй: fp-2026-11-15-cam2-fast-r02.mkv и fp-2026-11-15-cam2-detection-r02.mkv.
-Номер подбирается общий для группы, чтобы файлы одного запуска было легко сопоставить.
+Номер версии есть всегда, чтобы формат имени был фиксированный. Если хотя бы одно имя группы
+уже занято, берётся следующий номер: r02, r03 и т.д. Номер общий для группы, а стоит он сразу
+после даты: при сортировке по имени файлы одного запуска идут подряд.
 """
 import datetime
 import typing
@@ -48,7 +48,7 @@ class OutputFileNamer:
 
     def choose(self) -> OutputFileGroup:
         """
-        Первая группа имён, у которой свободны все файлы: сначала без номера, затем r02, r03 и т.д.
+        Первая группа имён, у которой свободны все файлы: r01, r02 и т.д.
         Файлы не создаются: имя займёт сама запись видео.
         """
         revision = 1
@@ -59,7 +59,7 @@ class OutputFileNamer:
         return file_group
 
     def _file_group(self, revision: int) -> OutputFileGroup:
-        """Группа выходных файлов (склейка и найденные объекты) для версии revision (1 — без номера)."""
+        """Группа выходных файлов (склейка и найденные объекты) для версии revision."""
         assert isinstance(revision, int) and revision >= 1
         return OutputFileGroup(
             fast=self._path(self._FAST_SUFFIX, revision),
@@ -67,9 +67,14 @@ class OutputFileNamer:
         )
 
     def _path(self, kind_suffix: str, revision: int) -> Path:
-        parts = [self._PREFIX, self._record_date.strftime(self._DATE_FORMAT), self._camera_name, kind_suffix]
-        if revision > 1:
-            parts.append(f'r{revision:02d}')
+        # номер версии сразу после даты: при сортировке по имени файлы одного запуска идут подряд
+        parts = [
+            self._PREFIX,
+            self._record_date.strftime(self._DATE_FORMAT),
+            f'r{revision:02d}',
+            self._camera_name,
+            kind_suffix,
+        ]
         return self._output_dir / ('-'.join(parts) + self._EXTENSION)
 
     @staticmethod
