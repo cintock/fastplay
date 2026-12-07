@@ -5,10 +5,10 @@ import typing
 import cv2
 import numpy
 
-from source.person_detection_model import create_person_detector
+from source.person_detection_model import CLASS_COLORS, create_person_detector
 from source.utils.ffmpeg_video_writer import FfmpegVideoWriter
 from source.utils.preview_window import show_preview
-from source.utils.yolox_onnx_detector import YoloxOnnxDetector
+from source.utils.yolox_onnx_detector import COCO_CLASS_NAMES, YoloxOnnxDetector
 from source.video_encoder import create_video_writer
 
 
@@ -92,7 +92,7 @@ class ObjectDetector:
         ):
             raise Exception('Размер обрабатываемого кадра не соответствует')
 
-        # рамки найденных людей в координатах входного кадра, уже с оценкой выше порога
+        # рамки найденных объектов в координатах входного кадра, уже с оценкой выше порога
         detections = self._detector.detect(input_frame)
 
         output_frame = numpy.zeros(shape=input_frame.shape, dtype=input_frame.dtype)
@@ -114,9 +114,10 @@ class ObjectDetector:
             # переход от координат исходного изображения к координатам выходного кадра
             x1, y1 = self._coord_image_to_full_frame(detection.x1, detection.y1)
             x2, y2 = self._coord_image_to_full_frame(detection.x2, detection.y2)
-            self._draw_object_zone(output_frame, detection.score, x1, y1, x2, y2)
+            label = f'{self._class_name(detection.class_id)} {detection.score:.2f}'
+            self._draw_object_zone(output_frame, label, x1, y1, x2, y2, CLASS_COLORS[detection.class_id])
 
-        # кадр попадает в файл с людьми, если на нём найден хотя бы один человек
+        # кадр попадает в выходной файл, если на нём найден хотя бы один объект
         if detections:
             if self._show_windows:
                 show_preview('detection', output_frame)
@@ -124,6 +125,14 @@ class ObjectDetector:
 
     def end_detection(self):
         self._out_video.release()
+
+    @staticmethod
+    def _class_name(class_id: int) -> str:
+        """Название класса COCO, для неизвестного кода — сам код."""
+        name = str(class_id)
+        if 0 <= class_id < len(COCO_CLASS_NAMES):
+            name = COCO_CLASS_NAMES[class_id]
+        return name
 
     def _coord_image_to_full_frame(self, x: int, y: int) -> typing.Tuple[int, int]:
         """
@@ -162,7 +171,7 @@ class ObjectDetector:
     def _draw_object_zone(
             self,
             frame: numpy.ndarray,
-            weight: typing.Optional[float],
+            label: typing.Optional[str],
             x1: int,
             y1: int,
             x2: int,
@@ -170,7 +179,7 @@ class ObjectDetector:
             color: tuple = (255, 255, 0)
     ):
         assert isinstance(frame, numpy.ndarray)
-        assert isinstance(weight, float) or weight is None
+        assert isinstance(label, str) or label is None
         assert isinstance(x1, int)
         assert isinstance(y1, int)
         assert isinstance(x2, int)
@@ -182,13 +191,12 @@ class ObjectDetector:
         h = y2 - y1
         self._draw_rectangle(frame, x1, y1, w, h, color)
 
-        if weight is not None:
-            text = '{0:.2f}'.format(weight)
+        if label is not None:
             text_x1 = x1
             text_y1 = y1 - 10
-            self._print_text(frame, text_x1, text_y1, text)
+            self._print_text(frame, text_x1, text_y1, label, color)
 
-    def _print_text(self, frame: numpy.ndarray, x: int, y: int, text: str):
+    def _print_text(self, frame: numpy.ndarray, x: int, y: int, text: str, color: tuple = (0, 0, 255)):
         assert isinstance(frame, numpy.ndarray)
         assert isinstance(x, int)
         assert isinstance(y, int)
@@ -200,6 +208,8 @@ class ObjectDetector:
             fontScale=1,
             thickness=2
         )
+        # надпись у правого края сдвигаем влево, чтобы она не выходила за кадр
+        x = max(min(x, frame.shape[self._NUMPY_ARR_WIDTH_INDEX] - width - 7), 7)
         x2 = x + width
         y2 = y - height
 
@@ -217,6 +227,6 @@ class ObjectDetector:
             (x, y),
             fontFace=cv2.FONT_HERSHEY_SIMPLEX,
             fontScale=1,
-            color=(0, 0, 255),
+            color=color,
             thickness=2
         )

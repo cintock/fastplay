@@ -12,10 +12,30 @@ import typing
 
 from source.app_errors import DetectorError
 from source.utils.runtime import app_files_dir
-from source.utils.yolox_onnx_detector import OnnxModelError, YoloxOnnxDetector
+from source.utils.yolox_onnx_detector import COCO_CLASS_NAMES, OnnxModelError, YoloxOnnxDetector
 
-# класс «человек» в наборе классов COCO, на котором обучена модель
-_PERSON_CLASS_ID: typing.Final = 0
+# Искомые классы COCO (названия как в COCO_CLASS_NAMES): человек и животные,
+# которые могут оказаться у камер. Экзотические животные COCO (слон, медведь, зебра,
+# жираф) не ищутся: их здесь не бывает, а ложные срабатывания от них возможны.
+# В файл с распознаванием попадают кадры, на которых найден объект любого из этих классов.
+# Каждому классу задан цвет рамки на кадре (BGR).
+_DETECTED_CLASSES: typing.Final[dict[str, tuple[int, int, int]]] = {
+    'person': (255, 255, 0),    # человек — голубой
+    'bird':   (0, 255, 255),    # птица — жёлтый
+    'cat':    (255, 0, 255),    # кошка — пурпурный
+    'dog':    (0, 128, 255),    # собака — оранжевый
+    'horse':  (0, 255, 0),      # лошадь — зелёный
+    'sheep':  (255, 255, 255),  # овца — белый
+    'cow':    (203, 192, 255),  # корова — розовый
+}
+
+# цвет рамки (BGR) по номеру класса COCO; опечатка в названии даёт ValueError при загрузке модуля
+CLASS_COLORS: typing.Final[dict[int, tuple[int, int, int]]] = {
+    COCO_CLASS_NAMES.index(name): color for name, color in _DETECTED_CLASSES.items()
+}
+
+# номера искомых классов COCO
+DETECTED_CLASS_IDS: typing.Final = frozenset(CLASS_COLORS)
 
 # Порог уверенности: на записях камер при 0.6 дерево попадало в файл с людьми
 # примерно на 3 кадрах за 8 часов, а прохожие терялись редко. Выше — меньше ложных
@@ -31,7 +51,7 @@ def person_model_path() -> pathlib.Path:
 def create_person_detector() -> YoloxOnnxDetector:
     """Загружает модель поиска людей."""
     try:
-        return YoloxOnnxDetector(person_model_path(), _PERSON_CLASS_ID, PERSON_SCORE_THRESHOLD)
+        return YoloxOnnxDetector(person_model_path(), DETECTED_CLASS_IDS, PERSON_SCORE_THRESHOLD)
     except OnnxModelError as error:
         raise DetectorError(f'не загружается модель поиска людей: {error}') from error
 
