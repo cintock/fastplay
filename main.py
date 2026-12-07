@@ -33,7 +33,7 @@ def run_tasks(args: argparse.Namespace):
     for task in tasks:
         print(task)
     check_tasks(tasks)
-    # проверяем заранее, чтобы не узнать об отсутствии ffmpeg после часов распознавания
+    # проверяем ffmpeg до обработки: так ошибку видно и в режиме -i, и до создания выходных файлов
     check_encoder()
     # и модель поиска людей: без неё обработка упала бы на первой задаче с файлом людей
     check_detector()
