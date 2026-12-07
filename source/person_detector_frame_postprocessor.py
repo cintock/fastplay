@@ -9,10 +9,10 @@ from source.object_detector import ObjectDetector
 
 
 class PersonDetectorFramePostprocessor(IFramePostProcessor):
-    def __init__(self, filename: typing.Optional[str]):
+    def __init__(self, filename: typing.Optional[str], show_windows: bool):
         self._person_detector: typing.Optional[ObjectDetector] = None
         if filename is not None:
-            self._person_detector = ObjectDetector()
+            self._person_detector = ObjectDetector(show_windows)
             self._person_detector.set_output_filename(filename)
 
     def __enter__(self):

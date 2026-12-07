@@ -5,3 +5,4 @@
 *.avi
 __pycache__
 /venv
+/research/results

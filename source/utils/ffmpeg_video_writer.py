@@ -72,8 +72,8 @@ class FfmpegVideoWriter:
         """Добавляет кадр в видео. Размер кадра должен совпадать с frame_size."""
         assert self._process is not None, 'запись уже закрыта'
         assert frame.dtype == numpy.uint8
-        assert frame.shape == (self._frame_height, self._frame_width, 3), \
-            f'размер кадра {frame.shape} не совпадает с ожидаемым {(self._frame_height, self._frame_width, 3)}'
+        expected_shape = (self._frame_height, self._frame_width, 3)
+        assert frame.shape == expected_shape, f'размер кадра {frame.shape} не совпадает с ожидаемым {expected_shape}'
         try:
             self._process.stdin.write(frame.tobytes())
         except OSError as error:
@@ -104,7 +104,10 @@ class FfmpegVideoWriter:
         self._log.close()
         if len(log) > self._ERROR_TAIL_LENGTH:
             log = '...' + log[-self._ERROR_TAIL_LENGTH:]
-        return f'{reason} при записи "{self._filename}"' + (f':\n{log}' if log else '')
+        result = f'{reason} при записи "{self._filename}"'
+        if log:
+            result += f':\n{log}'
+        return result
 
     def __enter__(self) -> 'FfmpegVideoWriter':
         return self

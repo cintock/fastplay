@@ -1,2 +1,6 @@
 opencv-python==4.14.0.94
 numpy==2.5.5
+onnxruntime==1.32.0
+flatbuffers==25.12.19
+packaging==26.4
+protobuf==7.36.2

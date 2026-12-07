@@ -1,1 +1,4 @@
 ffmpeg/ffmpeg.exe filter=lfs diff=lfs merge=lfs -text
+models/yolox_s.onnx filter=lfs diff=lfs merge=lfs -text
+research/frames/*.jpg filter=lfs diff=lfs merge=lfs -text
+research/images/*.jpg filter=lfs diff=lfs merge=lfs -text

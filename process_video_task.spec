@@ -73,6 +73,9 @@ a = Analysis(
     binaries=[('ffmpeg/ffmpeg.exe', 'ffmpeg')],
     datas=[
         ('ffmpeg/LICENSE.txt', 'ffmpeg'),
+        # модель поиска людей и её лицензия (Apache 2.0 требует прикладывать текст)
+        ('models/yolox_s.onnx', 'models'),
+        ('models/YOLOX_LICENSE.txt', 'models'),
         (write_build_info(), '.'),
     ],
 )

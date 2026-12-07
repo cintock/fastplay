@@ -11,6 +11,7 @@ import sys
 
 from source.app_errors import AppError
 from source.application import check_tasks, parse_arguments, process_tasks, read_config
+from source.person_detection_model import check_detector
 from source.task.json_task_parser import JsonTaskParser
 from source.version import version_text
 from source.video_encoder import check_encoder
@@ -32,10 +33,12 @@ def run_tasks(args: argparse.Namespace):
     for task in tasks:
         print(task)
     check_tasks(tasks)
-    # проверяем заранее, чтобы не узнать об отсутствии ffmpeg после часов распознавания
+    # проверяем ffmpeg до обработки: так ошибку видно и в режиме -i, и до создания выходных файлов
     check_encoder()
+    # и модель поиска людей: без неё обработка упала бы на первой задаче с файлом людей
+    check_detector()
     if not args.only_info:
-        process_tasks(tasks)
+        process_tasks(tasks, args.show_windows)
 
 
 def main() -> int:

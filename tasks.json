@@ -20,10 +20,12 @@
                 "suffix_pattern": "*.h264",
                 "dir": "T:\\Record\\cam vet 2\\1\\"
             },
-            "output_concatenation_filename": "T:\\CamRecordAnalysis\\cam2.mkv",
-            "output_object_detection_filename": "T:\\CamRecordAnalysis\\cam2_person.mkv",
+            "output_dir": "T:\\CamRecordAnalysis",
+            "camera_name": "cam2",
+            "object_detection": true,
             "output_video_width": 1920,
-            "output_video_height": 1080
+            "output_video_height": 1080,
+            "key_frame_step": 2
         },
         {
             "type": "process_video_task",
@@ -37,10 +39,12 @@
                 "suffix_pattern": "*.h264",
                 "dir": "T:\\Record\\ip cam vet 3\\1"             
             },
-            "output_concatenation_filename": "T:\\CamRecordAnalysis\\cam3.mkv",
-            "output_object_detection_filename": "T:\\CamRecordAnalysis\\cam3_person.mkv",
+            "output_dir": "T:\\CamRecordAnalysis",
+            "camera_name": "cam3",
+            "object_detection": true,
             "output_video_width": 1920,
-            "output_video_height": 1080               
+            "output_video_height": 1080,
+            "key_frame_step": 2
         }            
     ]
 }
