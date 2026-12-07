@@ -1,0 +1,195 @@
+"""
+Картинки с результатами сравнения в research/results/ (в репозиторий не попадают):
+- frames.jpg — миниатюры всех кадров с рамками и итогом каждого детектора;
+- detections.jpg — вырезки всех найденных рамок каждого детектора, чтобы видеть,
+  что именно принято за человека (стволы деревьев и т.п.).
+"""
+import dataclasses
+import pathlib
+import typing
+
+import cv2
+import numpy
+from PIL import Image, ImageDraw, ImageFont
+
+from research.dataset import RESEARCH_DIR
+from research.detectors import Box, Detector
+from research.evaluation import EvaluatedFrame
+
+RESULTS_DIR: typing.Final = RESEARCH_DIR / 'results'
+
+_FONT_PATH: typing.Final = r'C:\Windows\Fonts\arial.ttf'
+_FONT_SIZE: typing.Final = 24
+_TITLE_FONT_SIZE: typing.Final = 34
+_JPEG_QUALITY: typing.Final = 88
+
+# цвета RGB (картинки собираются в Pillow)
+_COLOR_CORRECT: typing.Final = (40, 200, 40)
+_COLOR_ERROR: typing.Final = (255, 50, 50)
+_COLOR_TEXT: typing.Final = (255, 255, 255)
+_COLOR_BACKGROUND: typing.Final = (30, 30, 30)
+
+# сетка миниатюр кадров
+_THUMB_SIZE: typing.Final = (640, 360)
+_THUMB_COLUMNS: typing.Final = 2
+_CAPTION_HEIGHT: typing.Final = 110
+_GAP: typing.Final = 8
+_SHEET_WIDTH: typing.Final = _THUMB_COLUMNS * (_THUMB_SIZE[0] + _GAP) + _GAP
+# сколько оценок рамок показывать в подписи под миниатюрой
+_CAPTION_SCORES: typing.Final = 4
+
+# вырезки рамок: по _CROP_COLUMNS в ряд, каждая вписывается в ячейку _CROP_CELL_SIZE
+_CROP_COLUMNS: typing.Final = 5
+_CROP_CELL_SIZE: typing.Final = (500, 750)
+_CROP_CAPTION_HEIGHT: typing.Final = 44
+# поле вокруг рамки при вырезке, доля размера рамки
+_CROP_MARGIN: typing.Final = 0.15
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ReportPaths:
+    """Пути к сохранённым картинкам."""
+    frames: pathlib.Path
+    detections: pathlib.Path
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Crop:
+    """Вырезка рамки, готовая к вставке в ячейку, с подписью и её цветом."""
+    image: Image.Image
+    caption: str
+    color: tuple[int, int, int]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class CropSection:
+    """Раздел картинки с вырезками: заголовок (имя детектора) и его вырезки."""
+    title: str
+    crops: list[Crop]
+
+
+def to_pil(image: numpy.ndarray) -> Image.Image:
+    """Картинка OpenCV (BGR) -> Pillow (RGB)."""
+    return Image.fromarray(numpy.ascontiguousarray(image[:, :, ::-1]))
+
+
+def rows_count(items_count: int, columns: int) -> int:
+    """Сколько строк сетки займут items_count элементов по columns в ряд."""
+    return (items_count + columns - 1) // columns
+
+
+def draw_frames_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
+                      font: ImageFont.FreeTypeFont) -> Image.Image:
+    """Сетка миниатюр кадров: рамки детекторов на кадре, под кадром разметка и итог каждого детектора."""
+    cell_width = _THUMB_SIZE[0] + _GAP
+    cell_height = _THUMB_SIZE[1] + _CAPTION_HEIGHT + _GAP
+    header_height = 110
+    rows = rows_count(len(frames), _THUMB_COLUMNS)
+    sheet = Image.new('RGB', (_SHEET_WIDTH, header_height + rows * cell_height + _GAP), _COLOR_BACKGROUND)
+    draw = ImageDraw.Draw(sheet)
+    legend = '   '.join(f'{d.name} — рамка {d.color_name}' for d in detectors)
+    draw.text((_GAP, 15), f'Кадров: {len(frames)}.   {legend}.   Белая — область с человеком.\n'
+                          f'Зелёный — верно, красный — ошибка.',
+              font=font, fill=_COLOR_TEXT, spacing=12)
+
+    coef = _THUMB_SIZE[0] / frames[0].frame.image.shape[1] if frames else 1.0
+    for index, evaluated in enumerate(frames):
+        frame = evaluated.frame
+        x = _GAP + (index % _THUMB_COLUMNS) * cell_width
+        y = header_height + (index // _THUMB_COLUMNS) * cell_height
+        thumb = to_pil(cv2.resize(frame.image, _THUMB_SIZE, interpolation=cv2.INTER_AREA))
+        thumb_draw = ImageDraw.Draw(thumb)
+        area = frame.label.area
+        if area is not None:
+            thumb_draw.rectangle((area.x1 * coef, area.y1 * coef, area.x2 * coef, area.y2 * coef),
+                                 outline=_COLOR_TEXT, width=1)
+        for detector in detectors:
+            for box in evaluated.results[detector.name].boxes:
+                thumb_draw.rectangle(
+                    (box.x1 * coef, box.y1 * coef, box.x2 * coef, box.y2 * coef), outline=detector.color, width=3)
+        sheet.paste(thumb, (x, y))
+        # кадр, на котором хоть один детектор ошибся, обводится красным
+        if not all(evaluated.is_correct(d.name) for d in detectors):
+            draw.rectangle((x - 3, y - 3, x + _THUMB_SIZE[0] + 2, y + _THUMB_SIZE[1] + 2),
+                           outline=_COLOR_ERROR, width=3)
+
+        text_y = y + _THUMB_SIZE[1] + 6
+        draw.text((x, text_y), f'{frame.frame_id}   разметка: {frame.label.label.text}', font=font, fill=_COLOR_TEXT)
+        for line, detector in enumerate(detectors, start=1):
+            color = _COLOR_CORRECT if evaluated.is_correct(detector.name) else _COLOR_ERROR
+            draw.text((x, text_y + line * 32), detector_caption(evaluated, detector), font=font, fill=color)
+    return sheet
+
+
+def detector_caption(evaluated: EvaluatedFrame, detector: Detector) -> str:
+    """Подпись под миниатюрой: итог детектора и лучшие оценки его рамок."""
+    boxes = evaluated.results[detector.name].boxes
+    scores = ', '.join(f'{b.score:.2f}' for b in sorted(boxes, key=lambda b: -b.score)[:_CAPTION_SCORES])
+    suffix = f'   ({scores}{", …" if len(boxes) > _CAPTION_SCORES else ""})' if boxes else ''
+    return f'{detector.name}: {evaluated.outcome(detector.name).text}{suffix}'
+
+
+def make_crop(evaluated: EvaluatedFrame, box: Box) -> Crop:
+    """Вырезка рамки с небольшим полем вокруг, вписанная в ячейку. Подпись — оценка рамки."""
+    image = evaluated.frame.image
+    height, width = image.shape[:2]
+    margin_x = round((box.x2 - box.x1) * _CROP_MARGIN)
+    margin_y = round((box.y2 - box.y1) * _CROP_MARGIN)
+    x1, y1 = max(0, box.x1 - margin_x), max(0, box.y1 - margin_y)
+    x2, y2 = min(width, box.x2 + margin_x), min(height, box.y2 + margin_y)
+    part = to_pil(image[y1:y2, x1:x2])
+    scale = min(_CROP_CELL_SIZE[0] / part.width, _CROP_CELL_SIZE[1] / part.height)
+    part = part.resize((max(1, round(part.width * scale)), max(1, round(part.height * scale))))
+    # зелёный — рамка внутри размеченной области с человеком, красный — ложная
+    color = _COLOR_CORRECT if evaluated.box_is_correct(box) else _COLOR_ERROR
+    return Crop(part, f'{box.score:.2f}', color)
+
+
+def crop_section(frames: list[EvaluatedFrame], detector: Detector) -> CropSection:
+    """
+    Вырезки всех рамок детектора: сначала ложные (на кадре без людей или вне размеченной области),
+    потом верные; внутри — по убыванию оценки.
+    """
+    found = [(evaluated, box) for evaluated in frames for box in evaluated.results[detector.name].boxes]
+    found.sort(key=lambda item: (item[0].box_is_correct(item[1]), -item[1].score))
+    return CropSection(detector.name, [make_crop(evaluated, box) for evaluated, box in found])
+
+
+def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
+                     title_font: ImageFont.FreeTypeFont) -> Image.Image:
+    """Вырезки всех найденных рамок по _CROP_COLUMNS в ряд, отдельный раздел на каждый детектор."""
+    cell_width = _CROP_CELL_SIZE[0] + _GAP
+    cell_height = _CROP_CELL_SIZE[1] + _CROP_CAPTION_HEIGHT + _GAP
+    title_height = 70
+    sheet_width = _CROP_COLUMNS * cell_width + _GAP
+    sections = [crop_section(frames, detector) for detector in detectors]
+    sheet_height = _GAP + sum(
+        title_height + rows_count(len(section.crops), _CROP_COLUMNS) * cell_height + _GAP * 4 for section in sections)
+
+    sheet = Image.new('RGB', (sheet_width, sheet_height), _COLOR_BACKGROUND)
+    draw = ImageDraw.Draw(sheet)
+    y = _GAP
+    for section in sections:
+        draw.text((_GAP, y + 10), section.title, font=title_font, fill=_COLOR_TEXT)
+        y += title_height
+        for index, crop in enumerate(section.crops):
+            # вырезка по центру ячейки снизу, подпись под ней
+            x = _GAP + (index % _CROP_COLUMNS) * cell_width
+            cell_y = y + (index // _CROP_COLUMNS) * cell_height
+            sheet.paste(crop.image, (x + (_CROP_CELL_SIZE[0] - crop.image.width) // 2,
+                                     cell_y + _CROP_CELL_SIZE[1] - crop.image.height))
+            draw.text((x + _CROP_CELL_SIZE[0] // 2, cell_y + _CROP_CELL_SIZE[1] + 6), crop.caption,
+                      font=title_font, fill=crop.color, anchor='mt')
+        y += rows_count(len(section.crops), _CROP_COLUMNS) * cell_height + _GAP * 4
+    return sheet
+
+
+def save_report_images(frames: list[EvaluatedFrame], detectors: list[Detector]) -> ReportPaths:
+    """Рисует обе картинки и сохраняет их в RESULTS_DIR."""
+    RESULTS_DIR.mkdir(exist_ok=True)
+    font = ImageFont.truetype(_FONT_PATH, _FONT_SIZE)
+    title_font = ImageFont.truetype(_FONT_PATH, _TITLE_FONT_SIZE)
+    result = ReportPaths(RESULTS_DIR / 'frames.jpg', RESULTS_DIR / 'detections.jpg')
+    draw_frames_sheet(frames, detectors, font).save(result.frames, quality=_JPEG_QUALITY)
+    draw_crops_sheet(frames, detectors, title_font).save(result.detections, quality=_JPEG_QUALITY)
+    return result

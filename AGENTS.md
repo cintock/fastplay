@@ -119,7 +119,8 @@ venv\Scripts\python main.py --version          # версия программы
   `check_encoder()` и `check_detector()` в `run_tasks()`.
 - `research/` — сравнение прежнего HOG и YOLOX-s на размеченных кадрах (`research/README.md`), в программу и сборку не входит.
   Всё нужное лежит в репозитории: кадры `research/frames/*.jpg` (Git LFS), разметка `research/labels.csv`
-  и один скрипт `python -m research.compare_detectors`. Результаты пишутся в `research/results/` (в .gitignore).
+  и пакет `research` (модули `dataset`, `detectors`, `evaluation`, `report_images`). Точка входа — `research_main.py`
+  в корне (`python research_main.py`, одна точка выхода `sys.exit(main())`, как у `main.py`). Результаты пишутся в `research/results/` (в .gitignore).
 - **Одна точка выхода из программы:** `sys.exit(main())` в `main.py`.
   Нигде больше нет `exit()`, `sys.exit()` и `quit()`; встроенную `exit()` не используем совсем.
 - **В `main()` один `return`.** Ошибки ловятся в одном месте (`except AppError`), код берётся из исключения.
@@ -136,6 +137,10 @@ venv\Scripts\python main.py --version          # версия программы
 - **Несколько значений из функции возвращаем датаклассом, а не кортежем (`tuple`).** У полей датакласса
   есть имена, и вызывающему коду не нужно помнить порядок значений. Датаклассы объявляем со `slots=True`
   (`@dataclass(frozen=True, slots=True)`, если объект не меняется после создания).
+- **Реализация интерфейса всегда наследует его явно**, будь он `typing.Protocol` или `ABC`:
+  `class HogDetector(Detector)`, а не просто совпадение атрибутов (структурная типизация).
+  Так по базовому классу находятся все реализации, ошибка в реализации видна сразу в её объявлении,
+  а сторонний код встраивается так же: импортирует наш интерфейс и наследует его.
 - Не удаляем существующий код «заодно» (даже неиспользуемые переменные) без согласия пользователя.
 
 ## Git
