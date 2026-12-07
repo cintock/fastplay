@@ -7,6 +7,7 @@ import numpy
 
 from source.person_detection_model import create_person_detector
 from source.utils.ffmpeg_video_writer import FfmpegVideoWriter
+from source.utils.preview_window import show_preview
 from source.utils.yolox_onnx_detector import YoloxOnnxDetector
 from source.video_encoder import create_video_writer
 
@@ -118,7 +119,7 @@ class ObjectDetector:
         # кадр попадает в файл с людьми, если на нём найден хотя бы один человек
         if detections:
             if self._show_windows:
-                cv2.imshow('detection', output_frame)
+                show_preview('detection', output_frame)
             self._out_video.write(output_frame)
 
     def end_detection(self):

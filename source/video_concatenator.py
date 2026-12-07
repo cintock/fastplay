@@ -9,6 +9,7 @@ from source.i_frame_post_processor import IFramePostProcessor
 from source.utils.ffmpeg_video_reader import FfmpegVideoReader
 from source.utils.ffmpeg_video_writer import FfmpegVideoWriter
 from source.utils.frozen import Frozen
+from source.utils.preview_window import show_preview
 
 
 class VideoConcatenator(Frozen):
@@ -62,7 +63,7 @@ class VideoConcatenator(Frozen):
             assert frame.shape[1::-1] == self._out_video_resolution, (
                 f'размер кадра {frame.shape[1::-1]} не совпадает с выходным {self._out_video_resolution}')
             if self._show_windows:
-                cv2.imshow('frame', frame)
+                show_preview('frame', frame)
 
             self._output_video.write(frame)
 
