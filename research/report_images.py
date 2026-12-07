@@ -62,6 +62,13 @@ class Crop:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class FoundBox:
+    """Найденная рамка вместе с кадром, на котором она найдена."""
+    evaluated: EvaluatedFrame
+    box: Box
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class CropSection:
     """Раздел картинки с вырезками: заголовок (имя детектора) и его вырезки."""
     title: str
@@ -87,12 +94,18 @@ def draw_frames_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
     rows = rows_count(len(frames), _THUMB_COLUMNS)
     sheet = Image.new('RGB', (_SHEET_WIDTH, header_height + rows * cell_height + _GAP), _COLOR_BACKGROUND)
     draw = ImageDraw.Draw(sheet)
-    legend = '   '.join(f'{d.name} — рамка {d.color_name}' for d in detectors)
+    legend_parts: list[str] = []
+    for detector in detectors:
+        legend_parts.append(f'{detector.name} — рамка {detector.color_name}')
+    legend = '   '.join(legend_parts)
     draw.text((_GAP, 15), f'Кадров: {len(frames)}.   {legend}.   Белая — область с человеком.\n'
                           f'Зелёный — верно, красный — ошибка.',
               font=font, fill=_COLOR_TEXT, spacing=12)
 
-    coef = _THUMB_SIZE[0] / frames[0].frame.image.shape[1] if frames else 1.0
+    # во сколько раз миниатюра меньше кадра: на него умножаются координаты рамок
+    coef = 1.0
+    if frames:
+        coef = _THUMB_SIZE[0] / frames[0].frame.image.shape[1]
     for index, evaluated in enumerate(frames):
         frame = evaluated.frame
         x = _GAP + (index % _THUMB_COLUMNS) * cell_width
@@ -109,7 +122,7 @@ def draw_frames_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
                     (box.x1 * coef, box.y1 * coef, box.x2 * coef, box.y2 * coef), outline=detector.color, width=3)
         sheet.paste(thumb, (x, y))
         # кадр, на котором хоть один детектор ошибся, обводится красным
-        if not all(evaluated.is_correct(d.name) for d in detectors):
+        if not frame_is_correct(evaluated, detectors):
             draw.rectangle((x - 3, y - 3, x + _THUMB_SIZE[0] + 2, y + _THUMB_SIZE[1] + 2),
                            outline=_COLOR_ERROR, width=3)
 
@@ -124,9 +137,28 @@ def draw_frames_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
 def detector_caption(evaluated: EvaluatedFrame, detector: Detector) -> str:
     """Подпись под миниатюрой: итог детектора и лучшие оценки его рамок."""
     boxes = evaluated.results[detector.name].boxes
-    scores = ', '.join(f'{b.score:.2f}' for b in sorted(boxes, key=lambda b: -b.score)[:_CAPTION_SCORES])
-    suffix = f'   ({scores}{", …" if len(boxes) > _CAPTION_SCORES else ""})' if boxes else ''
-    return f'{detector.name}: {evaluated.outcome(detector.name).text}{suffix}'
+    result = f'{detector.name}: {evaluated.outcome(detector.name).text}'
+    if boxes:
+        scores: list[float] = []
+        for box in boxes:
+            scores.append(box.score)
+        scores.sort(reverse=True)
+        score_texts: list[str] = []
+        for score in scores[:_CAPTION_SCORES]:
+            score_texts.append(f'{score:.2f}')
+        if len(scores) > _CAPTION_SCORES:
+            score_texts.append('…')
+        result += '   (' + ', '.join(score_texts) + ')'
+    return result
+
+
+def frame_is_correct(evaluated: EvaluatedFrame, detectors: list[Detector]) -> bool:
+    """Все детекторы ответили на кадре верно."""
+    result = True
+    for detector in detectors:
+        if not evaluated.is_correct(detector.name):
+            result = False
+    return result
 
 
 def make_crop(evaluated: EvaluatedFrame, box: Box) -> Crop:
@@ -150,9 +182,27 @@ def crop_section(frames: list[EvaluatedFrame], detector: Detector) -> CropSectio
     Вырезки всех рамок детектора: сначала ложные (на кадре без людей или вне размеченной области),
     потом верные; внутри — по убыванию оценки.
     """
-    found = [(evaluated, box) for evaluated in frames for box in evaluated.results[detector.name].boxes]
-    found.sort(key=lambda item: (item[0].box_is_correct(item[1]), -item[1].score))
-    return CropSection(detector.name, [make_crop(evaluated, box) for evaluated, box in found])
+    wrong: list[FoundBox] = []
+    correct: list[FoundBox] = []
+    for evaluated in frames:
+        for box in evaluated.results[detector.name].boxes:
+            found = FoundBox(evaluated, box)
+            if evaluated.box_is_correct(box):
+                correct.append(found)
+            else:
+                wrong.append(found)
+    wrong.sort(key=found_box_score, reverse=True)
+    correct.sort(key=found_box_score, reverse=True)
+
+    crops: list[Crop] = []
+    for found in wrong + correct:
+        crops.append(make_crop(found.evaluated, found.box))
+    return CropSection(detector.name, crops)
+
+
+def found_box_score(found: FoundBox) -> float:
+    """Ключ сортировки найденных рамок: оценка рамки."""
+    return found.box.score
 
 
 def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
@@ -162,9 +212,12 @@ def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
     cell_height = _CROP_CELL_SIZE[1] + _CROP_CAPTION_HEIGHT + _GAP
     title_height = 70
     sheet_width = _CROP_COLUMNS * cell_width + _GAP
-    sections = [crop_section(frames, detector) for detector in detectors]
-    sheet_height = _GAP + sum(
-        title_height + rows_count(len(section.crops), _CROP_COLUMNS) * cell_height + _GAP * 4 for section in sections)
+    sections: list[CropSection] = []
+    sheet_height = _GAP
+    for detector in detectors:
+        section = crop_section(frames, detector)
+        sections.append(section)
+        sheet_height += title_height + rows_count(len(section.crops), _CROP_COLUMNS) * cell_height + _GAP * 4
 
     sheet = Image.new('RGB', (sheet_width, sheet_height), _COLOR_BACKGROUND)
     draw = ImageDraw.Draw(sheet)

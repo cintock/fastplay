@@ -12,8 +12,6 @@ import dataclasses
 import enum
 import time
 
-import numpy
-
 from research.dataset import Area, DatasetFrame, Label
 from research.detectors import Box, Detector
 
@@ -48,7 +46,10 @@ class EvaluatedFrame:
     def box_is_correct(self, box: Box) -> bool:
         """Рамка верная, если на кадре есть человек и она лежит строго внутри размеченной области."""
         area = self.frame.label.area
-        return area is not None and area_contains(area, box)
+        result = False
+        if area is not None:
+            result = area_contains(area, box)
+        return result
 
     def outcome(self, detector_name: str) -> Outcome:
         """Итог детектора на кадре."""
@@ -59,8 +60,10 @@ class EvaluatedFrame:
                 result = Outcome.FALSE_ALARM
         elif not boxes:
             result = Outcome.MISS
-        elif not all(self.box_is_correct(box) for box in boxes):
-            result = Outcome.OUTSIDE
+        else:
+            for box in boxes:
+                if not self.box_is_correct(box):
+                    result = Outcome.OUTSIDE
         return result
 
     def is_correct(self, detector_name: str) -> bool:
@@ -89,12 +92,21 @@ def run_detectors(frames: list[DatasetFrame], detectors: list[Detector]) -> list
 
 def print_summary(frames: list[EvaluatedFrame], detectors: list[Detector]):
     """Печатает число кадров и итог каждого детектора: ошибки по видам и среднее время на кадр."""
-    with_person = sum(1 for f in frames if f.frame.label.label == Label.PERSON)
+    with_person = 0
+    for evaluated in frames:
+        if evaluated.frame.label.label == Label.PERSON:
+            with_person += 1
     print(f'кадров: {len(frames)} (с человеком {with_person}, без людей {len(frames) - with_person})')
+
     for detector in detectors:
-        outcomes = collections.Counter(f.outcome(detector.name) for f in frames)
+        # сколько раз встретился каждый итог и сколько всего секунд ушло на поиск
+        outcomes: collections.Counter[Outcome] = collections.Counter()
+        total_seconds = 0.0
+        for evaluated in frames:
+            outcomes[evaluated.outcome(detector.name)] += 1
+            total_seconds += evaluated.results[detector.name].seconds
         errors = len(frames) - outcomes[Outcome.CORRECT]
-        mean_ms = 1000 * numpy.mean([f.results[detector.name].seconds for f in frames])
+        mean_ms = 1000 * total_seconds / len(frames)
         print(f'{detector.name:<8} ошибок {errors:>3} / правильно {outcomes[Outcome.CORRECT]:>3}'
               f'   (ложных срабатываний {outcomes[Outcome.FALSE_ALARM]}, пропусков {outcomes[Outcome.MISS]}, '
               f'рамок мимо {outcomes[Outcome.OUTSIDE]}; {mean_ms:.0f} мс/кадр)')

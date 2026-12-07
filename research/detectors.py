@@ -52,11 +52,18 @@ class HogDetector(Detector):
         coef = frame.shape[1] / self._WIDTH
         small = cv2.resize(frame, (self._WIDTH, self._HEIGHT))
         boxes, weights = self._hog.detectMultiScale(small, hitThreshold=0, winStride=(8, 8))
-        result = [
-            Box(round(x * coef), round(y * coef), round((x + w) * coef), round((y + h) * coef), float(weight))
-            for (x, y, w, h), weight in zip(boxes, numpy.ravel(weights))
-            if weight > self._THRESHOLD
-        ]
+        # рамки и веса идут парами: вес weights[i] у рамки boxes[i];
+        # веса приходят столбцом (N, 1), вытягиваем в строку
+        weights = numpy.ravel(weights)
+        objects_count = len(boxes)
+        assert len(weights) == objects_count, f'рамок {objects_count}, а весов {len(weights)}'
+        result: list[Box] = []
+        for index in range(objects_count):
+            weight = weights[index]
+            if weight > self._THRESHOLD:
+                x, y, w, h = boxes[index]
+                result.append(Box(round(x * coef), round(y * coef), round((x + w) * coef), round((y + h) * coef),
+                                  float(weight)))
         return result
 
 
@@ -75,5 +82,7 @@ class YoloxPersonDetector(Detector):
         self._detector = YoloxOnnxDetector(person_model_path(), frozenset({person_class_id}), PERSON_SCORE_THRESHOLD)
 
     def detect(self, frame: numpy.ndarray) -> list[Box]:
-        result = [Box(d.x1, d.y1, d.x2, d.y2, d.score) for d in self._detector.detect(frame)]
+        result: list[Box] = []
+        for detection in self._detector.detect(frame):
+            result.append(Box(detection.x1, detection.y1, detection.x2, detection.y2, detection.score))
         return result
