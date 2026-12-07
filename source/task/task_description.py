@@ -118,17 +118,19 @@ class TaskDescription(Frozen):
         names_text = ''
         if self._output_dir is not None and self._camera_name is not None and self._record_start_date is not None:
             file_group = self.output_file_namer().choose()
-            names_text = \
-                f'    Имя файла склейки, если запустить сейчас: "{file_group.fast}"\n' + \
-                (f'    Имя файла с распознаванием объектов, если запустить сейчас: "{file_group.detection}"\n'
-                 if self._object_detection else '')
+            names_text = f'    Имя файла склейки, если запустить сейчас: "{file_group.fast}"\n'
+            if self._object_detection:
+                names_text += \
+                    f'    Имя файла с распознаванием объектов, если запустить сейчас: "{file_group.detection}"\n'
+        input_files_count = len(self._input_files)
+        object_detection_text = 'Да' if self._object_detection else 'Нет'
         return \
             f'--- Описание задачи ---\n' \
-            f'    Количество входных файлов: {len(self._input_files)}\n' \
+            f'    Количество входных файлов: {input_files_count}\n' \
             f'    Папка для выходных файлов: "{self._output_dir}"\n' \
             f'    Имя камеры: "{self._camera_name}"\n' \
             f'    Дата начала записи: {self._record_start_date}\n' \
-            f'    Распознавание объектов: {"Да" if self._object_detection else "Нет"}\n' \
+            f'    Распознавание объектов: {object_detection_text}\n' \
             f'{names_text}' \
             f'    Ширина выходного видео: {self._output_video_width}\n' \
             f'    Высота выходного видео: {self._output_video_height}\n' \

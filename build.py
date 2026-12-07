@@ -123,7 +123,8 @@ def check_built_exe():
     version_output = expect_exit_code(['--version'], _EXIT_SUCCESS)
     if VERSION not in version_output:
         raise BuildError(f'--version не показал версию {VERSION}. Вывод:\n{version_output}')
-    print(f'    {version_output.strip()}')
+    version_line = version_output.strip()
+    print(f'    {version_line}')
     expect_exit_code([], _EXIT_CONFIG_NOT_SPECIFIED)
     print('    коды завершения в порядке')
 
@@ -135,7 +136,8 @@ def make_archive() -> str:
     archive_sha256 = file_sha256(archive_path)
     # формат как у sha256sum: проверить можно и им, и сравнив с Get-FileHash
     with open(f'{archive_path}.sha256', 'w', encoding='utf-8') as file:
-        file.write(f'{archive_sha256} *{os.path.basename(archive_path)}\n')
+        archive_name = os.path.basename(archive_path)
+        file.write(f'{archive_sha256} *{archive_name}\n')
     print(f'Архив: {archive_path}\nSHA-256: {archive_sha256}')
     return archive_path
 

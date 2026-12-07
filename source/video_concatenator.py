@@ -60,8 +60,10 @@ class VideoConcatenator(Frozen):
         start_t = time.time()
         frame = input_video.read()
         while frame is not None and key not in [self._KEY_ESC, self._KEY_SPACE]:
-            assert frame.shape[1::-1] == self._out_video_resolution, (
-                f'размер кадра {frame.shape[1::-1]} не совпадает с выходным {self._out_video_resolution}')
+            # shape кадра — (высота, ширина, каналы), разрешение — (ширина, высота)
+            frame_resolution = frame.shape[1::-1]
+            assert frame_resolution == self._out_video_resolution, (
+                f'размер кадра {frame_resolution} не совпадает с выходным {self._out_video_resolution}')
             if self._show_windows:
                 show_preview('frame', frame)
 

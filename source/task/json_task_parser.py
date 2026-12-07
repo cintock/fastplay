@@ -119,7 +119,8 @@ class JsonTaskParser:
             input_files = searcher.search_video_files(search_dir)
             print('Заданы настройки поисковика:')
             print(searcher)
-            print(f'Поисковик нашел следующие видео ({len(input_files)}) по критериям:')
+            input_files_count = len(input_files)
+            print(f'Поисковик нашел следующие видео ({input_files_count}) по критериям:')
             print('--- начало ---')
             for input_file in input_files:
                 print(input_file)

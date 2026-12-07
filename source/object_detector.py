@@ -114,7 +114,8 @@ class ObjectDetector:
             # переход от координат исходного изображения к координатам выходного кадра
             x1, y1 = self._coord_image_to_full_frame(detection.x1, detection.y1)
             x2, y2 = self._coord_image_to_full_frame(detection.x2, detection.y2)
-            label = f'{self._class_name(detection.class_id)} {detection.score:.2f}'
+            class_name = self._class_name(detection.class_id)
+            label = f'{class_name} {detection.score:.2f}'
             self._draw_object_zone(output_frame, label, x1, y1, x2, y2, CLASS_COLORS[detection.class_id])
 
         # кадр попадает в выходной файл, если на нём найден хотя бы один объект

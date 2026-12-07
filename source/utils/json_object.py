@@ -53,7 +53,8 @@ class JsonObject:
     def from_value(cls, value: Any, description: str) -> 'JsonObject':
         """Обернуть значение, которое должно быть объектом {...}; description - что это, для сообщения."""
         if not isinstance(value, dict):
-            raise JsonFieldError(f'{description}: ожидался объект {{...}}, получено {cls._to_text(value)}')
+            value_text = cls._to_text(value)
+            raise JsonFieldError(f'{description}: ожидался объект {{...}}, получено {value_text}')
         return cls(value)
 
     def required[T](self, key: str, expected_type: type[T]) -> T:
@@ -77,7 +78,8 @@ class JsonObject:
         # bool в Python - подкласс int, но true/false вместо числа - это ошибка в JSON
         if not isinstance(value, expected_type) or (expected_type is int and isinstance(value, bool)):
             type_name = cls._TYPE_NAMES.get(expected_type, expected_type.__name__)
-            raise JsonFieldError(f'параметр {key} должен быть: {type_name}, получено {cls._to_text(value)}')
+            value_text = cls._to_text(value)
+            raise JsonFieldError(f'параметр {key} должен быть: {type_name}, получено {value_text}')
         return value
 
     @staticmethod

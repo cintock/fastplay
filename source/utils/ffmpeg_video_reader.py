@@ -119,7 +119,10 @@ class FfmpegVideoReader:
         self._log.close()
         if len(log) > self._ERROR_TAIL_LENGTH:
             log = '...' + log[-self._ERROR_TAIL_LENGTH:]
-        return f'{reason} при чтении "{self._filename}"' + (f':\n{log}' if log else '')
+        result = f'{reason} при чтении "{self._filename}"'
+        if log:
+            result += f':\n{log}'
+        return result
 
     def __enter__(self) -> 'FfmpegVideoReader':
         return self

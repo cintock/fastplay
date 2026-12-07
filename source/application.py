@@ -23,7 +23,8 @@ class ArgumentParser(argparse.ArgumentParser):
     (а он у нас означает "файл не найден"). Вместо этого бросаем своё исключение.
     """
     def error(self, message: str) -> typing.NoReturn:
-        raise CommandLineError(f'{message}\n{self.format_usage().rstrip()}')
+        usage = self.format_usage().rstrip()
+        raise CommandLineError(f'{message}\n{usage}')
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -68,8 +69,9 @@ def check_tasks(tasks: typing.List[TaskDescription]):
     for task in incorrect_tasks:
         print('Не могу обработать задачу. Задача не корректная: {0}'.format(task))
     if incorrect_tasks:
-        raise InvalidTaskError(
-            f'некорректных задач: {len(incorrect_tasks)} из {len(tasks)}, обработка не запускалась')
+        incorrect_count = len(incorrect_tasks)
+        tasks_count = len(tasks)
+        raise InvalidTaskError(f'некорректных задач: {incorrect_count} из {tasks_count}, обработка не запускалась')
 
 
 def process_tasks(tasks: typing.List[TaskDescription], show_windows: bool):

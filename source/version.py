@@ -27,7 +27,9 @@ def _build_description() -> str:
         build_info_path = app_files_dir() / BUILD_INFO_FILENAME
         try:
             build_info = json.loads(build_info_path.read_text(encoding='utf-8'))
-            description = f'сборка от {build_info["build_date"]}, коммит {build_info["commit"]}'
+            build_date = build_info['build_date']
+            commit = build_info['commit']
+            description = f'сборка от {build_date}, коммит {commit}'
         except (OSError, ValueError, KeyError, TypeError):
             # без сведений о сборке программа работает как обычно, версию всё равно покажем
             description = 'сведения о сборке не найдены'
@@ -36,4 +38,5 @@ def _build_description() -> str:
 
 def version_text() -> str:
     """Строка версии для вывода пользователю, например «fastplay 1.4.0 (сборка от ..., коммит ...)»."""
-    return f'{PROGRAM_NAME} {VERSION} ({_build_description()})'
+    build_description = _build_description()
+    return f'{PROGRAM_NAME} {VERSION} ({build_description})'
