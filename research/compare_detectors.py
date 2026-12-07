@@ -52,7 +52,7 @@ _COLOR_BACKGROUND: typing.Final = (30, 30, 30)
 
 # сетка миниатюр кадров
 _THUMB_SIZE: typing.Final = (640, 360)
-_THUMB_COLUMNS: typing.Final = 6
+_THUMB_COLUMNS: typing.Final = 2
 _CAPTION_HEIGHT: typing.Final = 110
 _GAP: typing.Final = 8
 
@@ -210,13 +210,13 @@ def draw_frames_sheet(frames: list[LabeledFrame], detectors: list[Detector], fon
     """Сетка миниатюр кадров: рамки детекторов на кадре, под кадром разметка и итог каждого детектора."""
     cell_width = _THUMB_SIZE[0] + _GAP
     cell_height = _THUMB_SIZE[1] + _CAPTION_HEIGHT + _GAP
-    header_height = 70
+    header_height = 110
     rows = (len(frames) + _THUMB_COLUMNS - 1) // _THUMB_COLUMNS
     sheet = Image.new('RGB', (_SHEET_WIDTH, header_height + rows * cell_height + _GAP), _COLOR_BACKGROUND)
     draw = ImageDraw.Draw(sheet)
     legend = '   '.join(f'{d.name} — рамка {d.color_name}' for d in detectors)
-    draw.text((_GAP, 15), f'Кадров: {len(frames)}.   {legend}.   '
-                          f'Зелёный — верно, красный — ошибка.', font=title_font, fill=_COLOR_TEXT)
+    draw.text((_GAP, 15), f'Кадров: {len(frames)}.   {legend}.\nЗелёный — верно, красный — ошибка.',
+              font=font, fill=_COLOR_TEXT, spacing=12)
 
     coef = _THUMB_SIZE[0] / frames[0].image.shape[1] if frames else 1.0
     for index, frame in enumerate(frames):
