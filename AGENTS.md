@@ -117,8 +117,9 @@ venv\Scripts\python main.py --version          # версия программы
   а `main()` вызывает `run()` и переводит ошибки в код завершения.
 - Наличие ffmpeg и модели поиска людей проверяется до обработки (и в режиме `-i`):
   `check_encoder()` и `check_detector()` в `run_tasks()`.
-- `research/` — исследовательские скрипты (сравнение детекторов людей), в программу и сборку не входят.
-  Их данные лежат вне репозитория, в `D:\Data\Анализ Камер\research`.
+- `research/` — сравнение прежнего HOG и YOLOX-s на размеченных кадрах (`research/README.md`), в программу и сборку не входит.
+  Всё нужное лежит в репозитории: кадры `research/frames/*.jpg` (Git LFS), разметка `research/labels.csv`
+  и один скрипт `python -m research.compare_detectors`. Результаты пишутся в `research/results/` (в .gitignore).
 - **Одна точка выхода из программы:** `sys.exit(main())` в `main.py`.
   Нигде больше нет `exit()`, `sys.exit()` и `quit()`; встроенную `exit()` не используем совсем.
 - **В `main()` один `return`.** Ошибки ловятся в одном месте (`except AppError`), код берётся из исключения.
