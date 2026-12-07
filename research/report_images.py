@@ -150,17 +150,20 @@ def draw_frame_caption(draw: ImageDraw.ImageDraw, x: int, y: int, evaluated_fram
                        detectors: list[Detector], font: ImageFont.FreeTypeFont):
     """Подпись под миниатюрой с (x, y): имя кадра и разметка, ниже по строке на каждый детектор."""
     frame = evaluated_frame.frame
-    draw.text((x, y), f'{frame.frame_id}   разметка: {frame.label.label.text}', font=font, fill=_COLOR_TEXT)
+    label = frame.label.label
+    draw.text((x, y), f'{frame.frame_id}   разметка: {label.text}', font=font, fill=_COLOR_TEXT)
     for line, detector in enumerate(detectors, start=1):
         color = _COLOR_CORRECT if evaluated_frame.is_correct(detector.name) else _COLOR_ERROR
         line_y = y + line * _CAPTION_LINE_HEIGHT
-        draw.text((x, line_y), detector_caption(evaluated_frame, detector), font=font, fill=color)
+        caption = detector_caption(evaluated_frame, detector.name)
+        draw.text((x, line_y), caption, font=font, fill=color)
 
 
-def detector_caption(evaluated_frame: EvaluatedFrame, detector: Detector) -> str:
+def detector_caption(evaluated_frame: EvaluatedFrame, detector_name: str) -> str:
     """Строка подписи про детектор: его итог на кадре и лучшие оценки его рамок."""
-    boxes = evaluated_frame.results[detector.name].boxes
-    result = f'{detector.name}: {evaluated_frame.outcome(detector.name).text}'
+    outcome = evaluated_frame.outcome(detector_name)
+    result = f'{detector_name}: {outcome.text}'
+    boxes = evaluated_frame.results[detector_name].boxes
     if boxes:
         scores: list[float] = []
         for box in boxes:
@@ -171,7 +174,8 @@ def detector_caption(evaluated_frame: EvaluatedFrame, detector: Detector) -> str
             score_texts.append(f'{score:.2f}')
         if len(scores) > _CAPTION_SCORES:
             score_texts.append('…')
-        result += '   (' + ', '.join(score_texts) + ')'
+        scores_text = ', '.join(score_texts)
+        result += f'   ({scores_text})'
     return result
 
 

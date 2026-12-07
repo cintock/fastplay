@@ -78,6 +78,7 @@ def area_contains(area: Area, box: Box) -> bool:
 def run_detectors(frames: list[DatasetFrame], detectors: list[Detector]) -> list[EvaluatedFrame]:
     """Прогоняет каждый детектор по каждому кадру, засекая время; печатает ход работы."""
     result: list[EvaluatedFrame] = []
+    frames_count = len(frames)
     for number, frame in enumerate(frames, start=1):
         results: dict[str, FrameResult] = {}
         for detector in detectors:
@@ -85,18 +86,20 @@ def run_detectors(frames: list[DatasetFrame], detectors: list[Detector]) -> list
             boxes = detector.detect(frame.image)
             results[detector.name] = FrameResult(boxes, time.perf_counter() - start)
         result.append(EvaluatedFrame(frame, results))
-        print(f'\r{number}/{len(frames)}', end='', flush=True)
+        print(f'\r{number}/{frames_count}', end='', flush=True)
     print()
     return result
 
 
 def print_summary(frames: list[EvaluatedFrame], detectors: list[Detector]):
     """Печатает число кадров и итог каждого детектора: ошибки по видам и среднее время на кадр."""
+    frames_count = len(frames)
     with_person = 0
     for evaluated_frame in frames:
         if evaluated_frame.frame.label.label == Label.PERSON:
             with_person += 1
-    print(f'кадров: {len(frames)} (с человеком {with_person}, без людей {len(frames) - with_person})')
+    without_person = frames_count - with_person
+    print(f'кадров: {frames_count} (с человеком {with_person}, без людей {without_person})')
 
     for detector in detectors:
         # сколько раз встретился каждый итог и сколько всего секунд ушло на поиск
@@ -105,8 +108,12 @@ def print_summary(frames: list[EvaluatedFrame], detectors: list[Detector]):
         for evaluated_frame in frames:
             outcomes[evaluated_frame.outcome(detector.name)] += 1
             total_seconds += evaluated_frame.results[detector.name].seconds
-        errors = len(frames) - outcomes[Outcome.CORRECT]
-        mean_ms = 1000 * total_seconds / len(frames)
-        print(f'{detector.name:<8} ошибок {errors:>3} / правильно {outcomes[Outcome.CORRECT]:>3}'
-              f'   (ложных срабатываний {outcomes[Outcome.FALSE_ALARM]}, пропусков {outcomes[Outcome.MISS]}, '
-              f'рамок мимо {outcomes[Outcome.OUTSIDE]}; {mean_ms:.0f} мс/кадр)')
+        correct = outcomes[Outcome.CORRECT]
+        false_alarms = outcomes[Outcome.FALSE_ALARM]
+        misses = outcomes[Outcome.MISS]
+        outside = outcomes[Outcome.OUTSIDE]
+        errors = frames_count - correct
+        mean_ms = 1000 * total_seconds / frames_count
+        print(f'{detector.name:<8} ошибок {errors:>3} / правильно {correct:>3}'
+              f'   (ложных срабатываний {false_alarms}, пропусков {misses}, '
+              f'рамок мимо {outside}; {mean_ms:.0f} мс/кадр)')

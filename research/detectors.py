@@ -56,7 +56,8 @@ class HogDetector(Detector):
         # веса приходят столбцом (N, 1), вытягиваем в строку
         weights = numpy.ravel(weights)
         objects_count = len(boxes)
-        assert len(weights) == objects_count, f'рамок {objects_count}, а весов {len(weights)}'
+        weights_count = len(weights)
+        assert weights_count == objects_count, f'рамок {objects_count}, а весов {weights_count}'
         result: list[Box] = []
         for index in range(objects_count):
             weight = weights[index]
