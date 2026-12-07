@@ -49,3 +49,8 @@ class CommandLineError(AppError):
 class EncoderError(AppError):
     """ffmpeg, которым кодируются выходные видео, не найден, не запускается или упал при записи."""
     EXIT_CODE = 7
+
+
+class DetectorError(AppError):
+    """Модель поиска людей не найдена или не загружается."""
+    EXIT_CODE = 8

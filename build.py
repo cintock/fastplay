@@ -6,7 +6,8 @@
 Запуск: venv\\Scripts\\python build.py (или build.bat двойным щелчком).
 
 Шаги:
-1. Проверки до сборки: запуск из venv проекта, ffmpeg.exe настоящий (а не указатель Git LFS).
+1. Проверки до сборки: запуск из venv проекта, ffmpeg.exe настоящий (а не указатель Git LFS),
+   модель поиска людей та самая (SHA-256).
 2. Сборка по process_video_task.spec.
 3. Проверка собранного exe: версия и коды завершения.
 4. Архив dist/process_video_task-<версия>.zip и файл с его SHA-256.
@@ -34,6 +35,11 @@ FFMPEG_PATH: typing.Final = os.path.join(PROJECT_DIR, 'ffmpeg', 'ffmpeg.exe')
 # SHA-256 ffmpeg.exe из репозитория (сборка 9.0.2 essentials с gyan.dev), см. AGENTS.md.
 # При замене ffmpeg.exe обновить здесь и в AGENTS.md.
 FFMPEG_SHA256: typing.Final = '3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec'
+
+# модель поиска людей YOLOX-s из официального релиза Megvii 0.1.1rc0, см. AGENTS.md.
+# При замене модели обновить здесь и в AGENTS.md.
+MODEL_PATH: typing.Final = os.path.join(PROJECT_DIR, 'models', 'yolox_s.onnx')
+MODEL_SHA256: typing.Final = 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063'
 
 # указатель Git LFS — текстовый файл около 130 байт; настоящий ffmpeg.exe весит ~100 МБ
 _LFS_POINTER_MAX_SIZE: typing.Final = 1024
@@ -74,6 +80,17 @@ def check_ffmpeg():
     if actual_sha256 != FFMPEG_SHA256:
         raise BuildError(f'SHA-256 {FFMPEG_PATH} не совпадает с ожидаемым:\n'
                          f'    ожидался {FFMPEG_SHA256}\n'
+                         f'    получен  {actual_sha256}')
+
+
+def check_model():
+    """Модель поиска людей на месте и это тот самый файл."""
+    if not os.path.isfile(MODEL_PATH):
+        raise BuildError(f'не найден {MODEL_PATH}')
+    actual_sha256 = file_sha256(MODEL_PATH)
+    if actual_sha256 != MODEL_SHA256:
+        raise BuildError(f'SHA-256 {MODEL_PATH} не совпадает с ожидаемым:\n'
+                         f'    ожидался {MODEL_SHA256}\n'
                          f'    получен  {actual_sha256}')
 
 
@@ -126,6 +143,7 @@ def make_archive() -> str:
 def build():
     check_venv()
     check_ffmpeg()
+    check_model()
     run_pyinstaller()
     check_built_exe()
     make_archive()
