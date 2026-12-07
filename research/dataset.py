@@ -19,7 +19,7 @@ FRAMES_DIR: typing.Final = RESEARCH_DIR / 'frames'
 LABELS_PATH: typing.Final = RESEARCH_DIR / 'labels.csv'
 
 
-class Label(enum.StrEnum):
+class Label(enum.Enum):
     """Метка кадра в labels.csv."""
     PERSON = 'person'
     NO_PERSON = 'no_person'
