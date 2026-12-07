@@ -69,13 +69,6 @@ class Crop:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class FoundBox:
-    """Найденная рамка вместе с кадром, на котором она найдена."""
-    evaluated_frame: EvaluatedFrame
-    box: Box
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
 class CropSection:
     """Раздел картинки с вырезками: заголовок (имя детектора) и его вырезки."""
     title: str
@@ -208,31 +201,12 @@ def make_crop(evaluated_frame: EvaluatedFrame, box: Box) -> Crop:
 
 
 def crop_section(frames: list[EvaluatedFrame], detector: Detector) -> CropSection:
-    """
-    Вырезки всех рамок детектора: сначала ложные (на кадре без людей или вне размеченной области),
-    потом верные; внутри — по убыванию оценки.
-    """
-    wrong: list[FoundBox] = []
-    correct: list[FoundBox] = []
+    """Вырезки всех рамок детектора в порядке кадров, а на кадре — в порядке, в каком их вернул детектор."""
+    crops: list[Crop] = []
     for evaluated_frame in frames:
         for box in evaluated_frame.results[detector.name].boxes:
-            found = FoundBox(evaluated_frame, box)
-            if evaluated_frame.box_is_correct(box):
-                correct.append(found)
-            else:
-                wrong.append(found)
-    wrong.sort(key=found_box_score, reverse=True)
-    correct.sort(key=found_box_score, reverse=True)
-
-    crops: list[Crop] = []
-    for found in wrong + correct:
-        crops.append(make_crop(found.evaluated_frame, found.box))
+            crops.append(make_crop(evaluated_frame, box))
     return CropSection(detector.name, crops)
-
-
-def found_box_score(found: FoundBox) -> float:
-    """Ключ сортировки найденных рамок: оценка рамки."""
-    return found.box.score
 
 
 def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
