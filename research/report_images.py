@@ -200,13 +200,13 @@ def make_crop(evaluated_frame: EvaluatedFrame, box: Box) -> Crop:
     return Crop(part, f'{box.score:.2f}', color)
 
 
-def crop_section(frames: list[EvaluatedFrame], detector: Detector) -> CropSection:
+def crop_section(frames: list[EvaluatedFrame], detector_name: str) -> CropSection:
     """Вырезки всех рамок детектора в порядке кадров, а на кадре — в порядке, в каком их вернул детектор."""
     crops: list[Crop] = []
     for evaluated_frame in frames:
-        for box in evaluated_frame.results[detector.name].boxes:
+        for box in evaluated_frame.results[detector_name].boxes:
             crops.append(make_crop(evaluated_frame, box))
-    return CropSection(detector.name, crops)
+    return CropSection(detector_name, crops)
 
 
 def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
@@ -219,7 +219,7 @@ def draw_crops_sheet(frames: list[EvaluatedFrame], detectors: list[Detector],
     sections: list[CropSection] = []
     sheet_height = _GAP
     for detector in detectors:
-        section = crop_section(frames, detector)
+        section = crop_section(frames, detector.name)
         sections.append(section)
         sheet_height += title_height + rows_count(len(section.crops), _CROP_COLUMNS) * cell_height + _GAP * 4
 
