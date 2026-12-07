@@ -93,8 +93,8 @@ def run_detectors(frames: list[DatasetFrame], detectors: list[Detector]) -> list
 def print_summary(frames: list[EvaluatedFrame], detectors: list[Detector]):
     """Печатает число кадров и итог каждого детектора: ошибки по видам и среднее время на кадр."""
     with_person = 0
-    for evaluated in frames:
-        if evaluated.frame.label.label == Label.PERSON:
+    for evaluated_frame in frames:
+        if evaluated_frame.frame.label.label == Label.PERSON:
             with_person += 1
     print(f'кадров: {len(frames)} (с человеком {with_person}, без людей {len(frames) - with_person})')
 
@@ -102,9 +102,9 @@ def print_summary(frames: list[EvaluatedFrame], detectors: list[Detector]):
         # сколько раз встретился каждый итог и сколько всего секунд ушло на поиск
         outcomes: collections.Counter[Outcome] = collections.Counter()
         total_seconds = 0.0
-        for evaluated in frames:
-            outcomes[evaluated.outcome(detector.name)] += 1
-            total_seconds += evaluated.results[detector.name].seconds
+        for evaluated_frame in frames:
+            outcomes[evaluated_frame.outcome(detector.name)] += 1
+            total_seconds += evaluated_frame.results[detector.name].seconds
         errors = len(frames) - outcomes[Outcome.CORRECT]
         mean_ms = 1000 * total_seconds / len(frames)
         print(f'{detector.name:<8} ошибок {errors:>3} / правильно {outcomes[Outcome.CORRECT]:>3}'
