@@ -28,6 +28,7 @@ class JsonObject:
 
     # названия типов JSON для сообщений об ошибках
     _TYPE_NAMES: dict[type, str] = {
+        bool: 'true или false',
         int: 'целое число',
         str: 'строка',
         list: 'список',

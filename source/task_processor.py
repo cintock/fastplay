@@ -33,8 +33,15 @@ class TaskProcessor:
 
     def _process_task(self, task_description: TaskDescription):
         output_video_resolution = (task_description.output_video_width, task_description.output_video_height)
+        # имена подбираются перед самой записью: так учтены и файлы, записанные предыдущими задачами этого запуска
+        file_group = task_description.output_file_namer().choose()
+        print(f'Файл склейки: {file_group.fast}')
+        object_detection_filename: typing.Optional[str] = None
+        if task_description.object_detection:
+            object_detection_filename = str(file_group.detection)
+            print(f'Файл с распознаванием объектов: {object_detection_filename}')
         output_video = create_video_writer(
-            task_description.get_actual_output_concatenation_filename(),
+            str(file_group.fast),
             30.0,
             output_video_resolution
         )
@@ -45,7 +52,6 @@ class TaskProcessor:
                 task_description.output_video_height,
                 self._show_windows,
             )
-            object_detection_filename = task_description.get_actual_output_object_detection_filename()
             with PersonDetectorFramePostprocessor(object_detection_filename, self._show_windows) as person_detector:
                 if person_detector.is_enabled():
                     concatenator.add_post_processor(person_detector)

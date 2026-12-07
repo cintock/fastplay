@@ -9,7 +9,7 @@ from source.utils.frozen import Frozen
 
 
 class VideoFilesSearcher(Frozen):
-    """
+    r"""
     Класс поиска видеофайлов для указанных дат.
     Например, если заданы настройки
 
@@ -184,6 +184,16 @@ class VideoFilesSearcher(Frozen):
         """
         return self._reference_date or datetime.datetime.now()
 
+    def get_begin_date(self) -> datetime.datetime:
+        """
+        Начало интервала поиска: точка отсчета минус дельта.
+        Это же и дата-время начала записи, которая попадет в обработку.
+        """
+        return self.get_actual_reference_date_point() - datetime.timedelta(
+            hours=self._reference_date_delta_hours,
+            minutes=self._reference_date_delta_minutes
+        )
+
     def get_pattern_for_datetime(self, dt: datetime.datetime):
         assert isinstance(dt, datetime.datetime)
         return self._prefix_pattern + dt.strftime(self._strftime_pattern) + self._suffix_pattern
@@ -196,11 +206,7 @@ class VideoFilesSearcher(Frozen):
         # (оптимизация времени выполнения за счет затрат памяти)
         video_files_set: Set[str] = set()
 
-        date_reference_point = self.get_actual_reference_date_point()
-        begin_date = date_reference_point - datetime.timedelta(
-            hours=self._reference_date_delta_hours,
-            minutes=self._reference_date_delta_minutes
-        )
+        begin_date = self.get_begin_date()
         search_length_minutes = (self._video_length_hours * self._MINUTES_PER_HOUR) + self._video_length_minutes
         for current_minute in range(search_length_minutes):
             selected_time = begin_date + datetime.timedelta(minutes=current_minute)

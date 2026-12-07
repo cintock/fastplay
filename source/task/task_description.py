@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import datetime
-import pathlib
 from pathlib import Path
 from typing import Optional, List
 
+from source.output_file_namer import OutputFileNamer
 from source.utils.frozen import Frozen
 
 
@@ -12,10 +12,14 @@ class TaskDescription(Frozen):
     def __init__(self):
         super().__init__()
         self._input_files: List[str] = []
-        self._output_concatenation_filename: Optional[str] = None
-        self._output_object_detection_filename: Optional[str] = None
-        self._auto_add_date: bool = True
-        self._prefix_strftime_format: str = '%Y%m%d%H%M'
+        # папка для выходных файлов, имена файлов подбирает OutputFileNamer
+        self._output_dir: Optional[str] = None
+        # имя камеры, входит в имена выходных файлов
+        self._camera_name: Optional[str] = None
+        # искать ли объекты (людей) и писать ли файл с найденными
+        self._object_detection: bool = False
+        # дата начала записи, входит в имена выходных файлов
+        self._record_start_date: Optional[datetime.date] = None
         self._output_video_width: int = 960
         self._output_video_height: int = 540
         # в склейку берётся каждый N-й ключевой кадр входного видео (обязательный параметр конфига)
@@ -33,22 +37,40 @@ class TaskDescription(Frozen):
         self._input_files = value
 
     @property
-    def output_concatenation_filename(self):
-        return self._output_concatenation_filename
+    def output_dir(self) -> Optional[str]:
+        return self._output_dir
 
-    @output_concatenation_filename.setter
-    def output_concatenation_filename(self, value: Optional[str]):
-        assert isinstance(value, str) or value is None
-        self._output_concatenation_filename = value
+    @output_dir.setter
+    def output_dir(self, value: str):
+        assert isinstance(value, str)
+        self._output_dir = value
 
     @property
-    def auto_add_date_prefix_to_result_file(self):
-        return self._auto_add_date
+    def camera_name(self) -> Optional[str]:
+        return self._camera_name
 
-    @auto_add_date_prefix_to_result_file.setter
-    def auto_add_date_prefix_to_result_file(self, value: bool):
+    @camera_name.setter
+    def camera_name(self, value: str):
+        assert isinstance(value, str)
+        self._camera_name = value
+
+    @property
+    def object_detection(self) -> bool:
+        return self._object_detection
+
+    @object_detection.setter
+    def object_detection(self, value: bool):
         assert isinstance(value, bool)
-        self._auto_add_date = value
+        self._object_detection = value
+
+    @property
+    def record_start_date(self) -> Optional[datetime.date]:
+        return self._record_start_date
+
+    @record_start_date.setter
+    def record_start_date(self, value: datetime.date):
+        assert isinstance(value, datetime.date)
+        self._record_start_date = value
 
     @property
     def output_video_width(self) -> int:
@@ -78,61 +100,36 @@ class TaskDescription(Frozen):
         assert value >= 1
         self._key_frame_step = value
 
-    @property
-    def output_object_detection_filename(self) -> Optional[str]:
-        return self._output_object_detection_filename
-
-    @output_object_detection_filename.setter
-    def output_object_detection_filename(self, value: Optional[str]):
-        assert isinstance(value, str) or value is None
-        self._output_object_detection_filename = value
-
-    def get_actual_output_concatenation_filename(self) -> str:
-        """
-        Получить актуальный путь к файлу, куда будет помещен результат объединения.
-        В случае необходимости модифицирует имя файла префиксом с датой-временем
-        :return: путь к файлу с результатом объединения
-        """
-        actual_full_filename = self._get_actual_filename(self.output_concatenation_filename)
-        return str(actual_full_filename)
-
-    def get_actual_output_object_detection_filename(self) -> Optional[str]:
-        actual_full_filename = None
-        if self.output_object_detection_filename is not None:
-            actual_full_filename = self._get_actual_filename(self.output_object_detection_filename)
-        return str(actual_full_filename) if actual_full_filename else None
+    def output_file_namer(self) -> OutputFileNamer:
+        """Именователь выходных файлов задачи. Задача должна быть заполнена (имя камеры и дата)."""
+        assert self._output_dir is not None
+        assert self._camera_name is not None
+        assert self._record_start_date is not None
+        return OutputFileNamer(Path(self._output_dir), self._camera_name, self._record_start_date)
 
     def check(self) -> bool:
-        result = self._output_concatenation_filename is not None
-        result = result and pathlib.Path(self._output_concatenation_filename).parent.exists()
+        result = self._output_dir is not None and Path(self._output_dir).is_dir()
+        result = result and self._camera_name is not None
+        result = result and self._record_start_date is not None
         result = result and self._key_frame_step is not None
         return result
 
-    def _get_actual_filename(self, simple_filename: str) -> Path:
-        path = Path(simple_filename)
-        prefix = ''
-        if self._auto_add_date:
-            current_date = datetime.datetime.now()
-            prefix = current_date.strftime(self._prefix_strftime_format) + '_'
-        dirname = path.parent
-        filename = path.name
-        actual_filename_only = prefix + filename
-        actual_full_filename = dirname / actual_filename_only
-        assert isinstance(actual_full_filename, Path)
-        return actual_full_filename
-
     def __str__(self) -> str:
+        names_text = ''
+        if self._output_dir is not None and self._camera_name is not None and self._record_start_date is not None:
+            file_group = self.output_file_namer().choose()
+            names_text = \
+                f'    Имя файла склейки, если запустить сейчас: "{file_group.fast}"\n' + \
+                (f'    Имя файла с распознаванием объектов, если запустить сейчас: "{file_group.detection}"\n'
+                 if self._object_detection else '')
         return \
             f'--- Описание задачи ---\n' \
             f'    Количество входных файлов: {len(self._input_files)}\n' \
-            f'    Имя выходного файла с результатами объединения "{self._output_concatenation_filename}"\n' \
-            f'    Пример результирующего имени выходного файла "{self.get_actual_output_concatenation_filename()}"\n' \
-            f'    Имя выходного файла с распознаванием объектов "{self._output_object_detection_filename}"\n' \
-            f'    Пример результирующего имени файла с распознаванием объектов ' \
-            f'"{self.get_actual_output_object_detection_filename()}"\n' \
-            f'    Автоматически добавлять префикс-дату к имени выходного файла: ' \
-            f'{"Да" if self._auto_add_date else "Нет"}\n' \
-            f'    Формат префикса strftime для выходного файла: {self._prefix_strftime_format}\n' \
+            f'    Папка для выходных файлов: "{self._output_dir}"\n' \
+            f'    Имя камеры: "{self._camera_name}"\n' \
+            f'    Дата начала записи: {self._record_start_date}\n' \
+            f'    Распознавание объектов: {"Да" if self._object_detection else "Нет"}\n' \
+            f'{names_text}' \
             f'    Ширина выходного видео: {self._output_video_width}\n' \
             f'    Высота выходного видео: {self._output_video_height}\n' \
             f'    Брать каждый {self._key_frame_step}-й ключевой кадр\n' \

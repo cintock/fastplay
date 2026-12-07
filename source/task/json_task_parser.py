@@ -3,6 +3,7 @@
 import datetime
 import os.path
 import typing
+from dataclasses import dataclass
 
 from source.app_errors import ConfigError
 from source.task.task_description import TaskDescription
@@ -12,6 +13,13 @@ from source.video_files_searcher import VideoFilesSearcher
 
 class JsonTaskParserException(ConfigError):
     """Ошибка разбора файла с настройками (код завершения как у ConfigError)."""
+
+
+@dataclass(frozen=True, slots=True)
+class InputFiles:
+    """Входные файлы задачи и дата начала их записи."""
+    files: typing.List[str]
+    record_start_date: datetime.date
 
 
 class JsonTaskParser:
@@ -47,9 +55,12 @@ class JsonTaskParser:
             raise JsonTaskParserException(f'ожидался тип process_video_task, получен "{object_type}"')
 
         task = TaskDescription()
-        task.input_files = self._get_input_files(task_json)
-        task.output_concatenation_filename = task_json.required('output_concatenation_filename', str)
-        task.output_object_detection_filename = task_json.optional('output_object_detection_filename', str)
+        input_files = self._get_input_files(task_json)
+        task.input_files = input_files.files
+        task.record_start_date = input_files.record_start_date
+        task.output_dir = task_json.required('output_dir', str)
+        task.camera_name = task_json.required('camera_name', str)
+        task.object_detection = task_json.optional('object_detection', bool, task.object_detection)
 
         task.output_video_width = task_json.optional('output_video_width', int, task.output_video_width)
         task.output_video_height = task_json.optional('output_video_height', int, task.output_video_height)
@@ -61,7 +72,11 @@ class JsonTaskParser:
 
         return task
 
-    def _get_input_files(self, task_json: JsonObject) -> typing.List[str]:
+    def _get_input_files(self, task_json: JsonObject) -> InputFiles:
+        """
+        Входные файлы задачи и дата начала записи.
+        У поисковика дата начала записи — начало интервала поиска, у списка файлов — дата запуска.
+        """
         input_files = task_json.optional('input_files', list)
         video_searcher = task_json.optional_object('video_searcher')
         if input_files is not None:
@@ -72,6 +87,7 @@ class JsonTaskParser:
                     raise JsonTaskParserException('входной файл не найден: "{0}"'.format(input_file))
             print('Использован список входных файлов')
             input_files = input_files
+            record_start_date = datetime.date.today()
         else:
             if video_searcher is None:
                 raise JsonTaskParserException(
@@ -99,6 +115,7 @@ class JsonTaskParser:
             search_dir = video_searcher.required('dir', str)
             if not os.path.isdir(search_dir):
                 raise JsonTaskParserException(f'папка с видео (параметр dir) не найдена: "{search_dir}"')
+            record_start_date = searcher.get_begin_date().date()
             input_files = searcher.search_video_files(search_dir)
             print('Заданы настройки поисковика:')
             print(searcher)
@@ -107,7 +124,7 @@ class JsonTaskParser:
             for input_file in input_files:
                 print(input_file)
             print('--- конец ---')
-        return input_files
+        return InputFiles(files=input_files, record_start_date=record_start_date)
 
     @staticmethod
     def _delete_comments(text: str) -> str:
