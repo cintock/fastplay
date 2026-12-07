@@ -56,8 +56,8 @@ _CROP_MARGIN: typing.Final = 0.15
 @dataclasses.dataclass(frozen=True, slots=True)
 class ReportPaths:
     """Пути к сохранённым картинкам."""
-    frames: pathlib.Path
-    detections: pathlib.Path
+    frames_filename: pathlib.Path
+    detections_filename: pathlib.Path
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -250,7 +250,9 @@ def save_report_images(frames: list[EvaluatedFrame], detectors: list[Detector]) 
     RESULTS_DIR.mkdir(exist_ok=True)
     font = ImageFont.truetype(_FONT_PATH, _FONT_SIZE)
     title_font = ImageFont.truetype(_FONT_PATH, _TITLE_FONT_SIZE)
-    result = ReportPaths(RESULTS_DIR / 'frames.jpg', RESULTS_DIR / 'detections.jpg')
-    draw_frames_sheet(frames, detectors, font).save(result.frames, quality=_JPEG_QUALITY)
-    draw_crops_sheet(frames, detectors, title_font).save(result.detections, quality=_JPEG_QUALITY)
-    return result
+    report_paths = ReportPaths(RESULTS_DIR / 'frames.jpg', RESULTS_DIR / 'detections.jpg')
+    frames_sheet = draw_frames_sheet(frames, detectors, font)
+    frames_sheet.save(report_paths.frames_filename, quality=_JPEG_QUALITY)
+    crops_sheet = draw_crops_sheet(frames, detectors, title_font)
+    crops_sheet.save(report_paths.detections_filename, quality=_JPEG_QUALITY)
+    return report_paths

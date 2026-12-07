@@ -17,12 +17,13 @@ from research.report_images import save_report_images
 def compare_detectors():
     """Прогоняет оба детектора по размеченным кадрам, сохраняет картинки в research/results/ и печатает итог."""
     detectors: list[Detector] = [HogDetector(), YoloxPersonDetector()]
-    frames = run_detectors(load_dataset(), detectors)
-    paths = save_report_images(frames, detectors)
-    print(f'кадры: {paths.frames}')
-    print(f'рамки: {paths.detections}')
+    dataset_frames = load_dataset()
+    evaluated_frames = run_detectors(dataset_frames, detectors)
+    report_paths = save_report_images(evaluated_frames, detectors)
+    print(f'кадры: {report_paths.frames_filename}')
+    print(f'рамки: {report_paths.detections_filename}')
     print()
-    print_summary(frames, detectors)
+    print_summary(evaluated_frames, detectors)
 
 
 def main() -> int:
